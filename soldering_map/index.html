@@ -1137,9 +1137,9 @@
     <header class="card header-card">
       <div class="header-top">
         <div>
-          <h1 id="pageTitle" class="title">CANable-CANFD 四合一调试器 · Rev B.2 双面 1:1 交互焊接地图</h1>
+          <h1 id="pageTitle" class="title">CANable-CANFD 四合一调试器 · v3.0.0 (Rev C) 双面 1:1 交互焊接地图</h1>
           <p id="pageSubtitle" class="subtitle">
-            基于 <code>revB/eda/pcb/PCB1.epcb2</code>（80 × 49.5 mm，顶面 77 必焊 + 底面 8 必焊）：支持正反面切换、引脚网络飞线与持久化打卡
+            基于 <code>revC/eda/pcb/PCB1.epcb2</code>（80 × 49.5 mm，顶面 79 必焊 + 底面 13 必焊）：支持正反面切换、引脚网络飞线与持久化打卡
           </p>
         </div>
         <div class="progress-area">
@@ -1151,7 +1151,7 @@
           <div class="progress-box">
             <div class="progress-label-row">
               <span class="muted">必焊进度</span>
-              <span id="progressText" class="mono progress-count">已焊 0 / 85 必焊件</span>
+              <span id="progressText" class="mono progress-count">已焊 0 / 92 必焊件</span>
             </div>
             <div class="progress-track">
               <div id="progressBar" class="progress-fill" style="width: 0%"></div>
@@ -1164,20 +1164,20 @@
       <div class="divider-row" style="justify-content: space-between;">
         <div class="rev-bar">
           <span class="muted">硬件版本:</span>
-          <button id="btnRevC" type="button" class="rev-btn">★ Rev C（双面 92 件 · IB0505S-2W + 3721HS 低成本版）</button>
-          <button id="btnRevB2" type="button" class="rev-btn active">★ 新版 Rev B.2（双面 85 件 · TMR 0511 稳压版）</button>
-          <button id="btnRevA" type="button" class="rev-btn">🔧 第一版 Rev A（已焊板返修地图 · 6 项检查）</button>
+          <button id="btnRevC" type="button" class="rev-btn active">★ v3.0.0 / Rev C（最新低成本版 · 双面 92 件 · IB0505S-2W + 3721HS）</button>
+          <button id="btnRevB2" type="button" class="rev-btn">v2.0.1 / Rev B.2（TMR 0511 稳压版 · 双面 85 件）</button>
+          <button id="btnRevA" type="button" class="rev-btn">🔧 v1.0.0 / Rev A（初版历史返修地图 · 6 项检查）</button>
         </div>
         <div id="sideSwitchBar" class="rev-bar">
           <span class="muted">当前焊面:</span>
-          <button type="button" data-side="T" class="side-btn active-top">顶面 Top（77 必焊）</button>
-          <button type="button" data-side="B" class="side-btn">底面 Bottom（8 必焊 · 翻板镜像视角）</button>
-          <button type="button" data-side="ALL" class="side-btn">正反同显（85 必焊）</button>
+          <button type="button" data-side="T" class="side-btn active-top">顶面 Top（79 必焊）</button>
+          <button type="button" data-side="B" class="side-btn">底面 Bottom（13 必焊 · 翻板镜像视角）</button>
+          <button type="button" data-side="ALL" class="side-btn">正反同显（92 必焊）</button>
         </div>
       </div>
 
-      <div id="revCNoticeBanner" class="rework-alert" style="display: none; background-color: #172554; border-color: #38bdf8; color: #dbeafe;">
-        <strong>ℹ️ Rev C 低成本隔离版 · 切勿与 Rev B.2 混料：</strong>
+      <div id="revCNoticeBanner" class="rework-alert" style="display: block; background-color: #172554; border-color: #38bdf8; color: #dbeafe;">
+        <strong>ℹ️ v3.0.0 (Rev C) 低成本隔离版 · 切勿与 v2.0.1 (Rev B.2) 混料：</strong>
         ① <strong>U8、U35</strong>：已从 PCB 走线重配为 <strong><code>CA-IS3721HS (C428884)</code></strong>（禁止装 <code>3722HS</code>）；
         ② <strong>U37</strong>：改用励至 <strong><code>IB0505S-2W (C20608846)</code></strong>（<code>1=+VIN, 2=GND, 4=-Vo/AGND, 5=悬空孔, 6=+5V/A5V</code>，与 TMR 0511 极性及孔位完全相反，不可互插）；
         ③ <strong>U39 + 预载</strong>：新增 <code>TPS22919DCKR</code> 缓升开关（C61/C59=4.7uF），底面 <strong><code>R55~R58 (470Ω)</code> + 最左 <code>R59 (2.2kΩ)</code></strong> 预载 5 颗须全部焊接。
@@ -1365,7 +1365,7 @@
     const SIGNAL_PALETTE = ['#38bdf8', '#facc15', '#f472b6', '#4ade80', '#c084fc', '#2dd4bf', '#a3e635', '#60a5fa', '#fbbf24', '#e879f9'];
     const MOUNT_SET = new Set(['K1', 'K2', 'K3', 'K4']);
 
-    let currentRev = 'revB2';
+    let currentRev = 'revC';
     let viewSide = 'T';
 
     function getSetsForRev(rev) {
@@ -1697,11 +1697,11 @@
     function makeDefaultState() {
       return {
         version: 1,
-        activeBoard: 'revb2-1',
+        activeBoard: 'revc-1',
         boards: {
-          'revc-1':  { name: 'Rev C 第 1 块板', rev: 'revC', soldered: [], reworkDone: [], updatedAt: '' },
-          'revb2-1': { name: 'Rev B.2 第 1 块板', rev: 'revB2', soldered: [], reworkDone: [], updatedAt: '' },
-          'board-1': { name: '第一版 第 1 块板', rev: 'revA', soldered: [], reworkDone: [], updatedAt: '' }
+          'revc-1':  { name: 'v3.0.0 (Rev C) 第 1 块板', rev: 'revC', soldered: [], reworkDone: [], updatedAt: '' },
+          'revb2-1': { name: 'v2.0.1 (Rev B.2) 第 1 块板', rev: 'revB2', soldered: [], reworkDone: [], updatedAt: '' },
+          'board-1': { name: 'v1.0.0 (Rev A) 第 1 块板', rev: 'revA', soldered: [], reworkDone: [], updatedAt: '' }
         },
         history: []
       };
@@ -1735,14 +1735,15 @@
         }
       }
       if (!Object.values(boards).some(b => b.rev === 'revC')) {
-        boards['revc-1'] = { name: 'Rev C 第 1 块板', rev: 'revC', soldered: [], reworkDone: [], updatedAt: '' };
+        boards['revc-1'] = { name: 'v3.0.0 (Rev C) 第 1 块板', rev: 'revC', soldered: [], reworkDone: [], updatedAt: '' };
       }
       if (!Object.values(boards).some(b => b.rev === 'revB2')) {
-        boards['revb2-1'] = { name: 'Rev B.2 第 1 块板', rev: 'revB2', soldered: [], reworkDone: [], updatedAt: '' };
+        boards['revb2-1'] = { name: 'v2.0.1 (Rev B.2) 第 1 块板', rev: 'revB2', soldered: [], reworkDone: [], updatedAt: '' };
       }
       let activeBoard = (typeof raw.activeBoard === 'string' && boards[raw.activeBoard]) ? raw.activeBoard : Object.keys(boards)[0];
-      if (activeBoard === 'board-1' && boards['board-1'].soldered.length === 0 && (!raw.history || raw.history.length === 0) && boards['revb2-1']) {
-        activeBoard = 'revb2-1';
+      if (activeBoard === 'board-1' && boards['board-1'].soldered.length === 0 && (!raw.history || raw.history.length === 0)) {
+        if (boards['revc-1']) activeBoard = 'revc-1';
+        else if (boards['revb2-1']) activeBoard = 'revb2-1';
       }
       const history = Array.isArray(raw.history) ? raw.history.slice(0, 500) : [];
       return { version: 1, activeBoard, boards, history };
@@ -1777,7 +1778,7 @@
     function syncActiveBoardSet() {
       const b = appState.boards[appState.activeBoard];
       if (b) {
-        currentRev = b.rev || 'revB2';
+        currentRev = b.rev || 'revC';
         if (currentRev === 'revA') viewSide = 'T';
       }
       solderedSet = new Set(b ? b.soldered : []);
@@ -1859,7 +1860,7 @@
       if (!matchId) {
         matchId = targetRev === 'revC' ? `revc-${Date.now()}` : (targetRev === 'revB2' ? `revb2-${Date.now()}` : `reva-${Date.now()}`);
         appState.boards[matchId] = {
-          name: targetRev === 'revC' ? 'Rev C 新板' : (targetRev === 'revB2' ? 'Rev B.2 新板' : '第一版 Rev A 板'),
+          name: targetRev === 'revC' ? 'v3.0.0 (Rev C) 新板' : (targetRev === 'revB2' ? 'v2.0.1 (Rev B.2) 新板' : 'v1.0.0 (Rev A) 历史板'),
           rev: targetRev, soldered: [], reworkDone: [], updatedAt: ''
         };
       }
@@ -1883,15 +1884,15 @@
       document.getElementById('revAReworkBanner').style.display = !isDual ? 'block' : 'none';
 
       document.getElementById('pageTitle').textContent = isC
-        ? 'CANable-CANFD 四合一调试器 · Rev C 双面 1:1 交互焊接地图'
+        ? 'CANable-CANFD 四合一调试器 · v3.0.0 (Rev C) 双面 1:1 交互焊接地图'
         : (isB2
-            ? 'CANable-CANFD 四合一调试器 · Rev B.2 双面 1:1 交互焊接地图'
-            : 'CANable-CANFD 四合一调试器 · 第一版 Rev A 存档 & 返修地图');
+            ? 'CANable-CANFD 四合一调试器 · v2.0.1 (Rev B.2) 双面 1:1 交互焊接地图'
+            : 'CANable-CANFD 四合一调试器 · v1.0.0 (Rev A) 历史存档 & 返修地图');
       document.getElementById('pageSubtitle').innerHTML = isC
         ? '基于 <code>revC/eda/pcb/PCB1.epcb2</code>（80 × 49.5 mm，顶面 79 必焊 + 底面 13 必焊，IB0505S-2W + CA-IS3721HS 低成本版）：点击元件查看极性与放大封装图'
         : (isB2
             ? '基于 <code>revB/eda/pcb/PCB1.epcb2</code>（80 × 49.5 mm，顶面 77 必焊 + 底面 8 必焊，TMR 0511 稳压版）：点击元件查看极性与网络连通飞线'
-            : '基于原版 <code>pcb/PCB1.epcb2</code>（单面顶层）：请对照下方红色提示完成 U8/U35、D1/D2 与 U26 上拉三处改造');
+            : '基于原版 <code>pcb/PCB1.epcb2</code>（v1.0.0 单面顶层）：请对照下方红色提示完成 U8/U35、D1/D2 与 U26 上拉三处改造');
 
       const sideCounts = isC ? { T: 79, B: 13, ALL: 92 } : { T: 77, B: 8, ALL: 85 };
       document.querySelectorAll('.side-btn').forEach(btn => {
@@ -1903,7 +1904,7 @@
       });
 
       const mir = isMirroredX();
-      const revTag = isC ? 'Rev C' : 'Rev B.2';
+      const revTag = isC ? 'v3.0.0 (Rev C)' : 'v2.0.1 (Rev B.2)';
       document.getElementById('viewOrientationText').textContent = !isDual
         ? '第一版顶层俯视图（USB 在左 · 10P 端子在右） · 1 mm = 10 SVG 单位'
         : (viewSide === 'T'
@@ -1932,7 +1933,7 @@
           return !MOUNT_SET.has(c.d) && !s.dnp.has(c.d) && !s.opt.has(c.d);
         });
         const doneN = (b.soldered || []).filter(d => reqList.some(r => r.d === d)).length;
-        const tag = (b.rev === 'revC') ? '[Rev C]' : ((b.rev === 'revB2') ? '[B.2]' : '[原版]');
+        const tag = (b.rev === 'revC') ? '[v3.0/Rev C]' : ((b.rev === 'revB2') ? '[v2.0.1/B.2]' : '[v1.0/原版]');
         opt.textContent = `${tag} ${b.name} (${doneN}/${reqList.length})`;
         if (bid === appState.activeBoard) opt.selected = true;
         sel.appendChild(opt);
@@ -3824,7 +3825,7 @@
 
     document.getElementById('btnNewBoard').addEventListener('click', () => {
       const idx = Object.keys(appState.boards).length + 1;
-      const prefix = currentRev === 'revC' ? 'Rev C' : (currentRev === 'revB2' ? 'Rev B.2' : '第一版');
+      const prefix = currentRev === 'revC' ? 'v3.0.0 (Rev C)' : (currentRev === 'revB2' ? 'v2.0.1 (Rev B.2)' : 'v1.0.0 (Rev A)');
       const defaultName = `${prefix} 第 ${idx} 块板`;
       const inputName = prompt(`新建【${prefix}】板子名称：`, defaultName);
       if (inputName === null) return;
