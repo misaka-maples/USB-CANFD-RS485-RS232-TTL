@@ -1,51 +1,27 @@
-"""Parametric 3D-printable enclosure generator for CANable-CANFD-TTL-RS232-RS485.
+"""CANable Rev C – printable two-piece case, right-angle CN7; units mm.
 
-Uses exact coordinates extracted from pcb/PCB1.epcb2:
-- PCB outline: X in [0, 80.0], Y in [-24.75, +24.75], corner R = 3.81 mm, Z in [0, 1.6]
-- M3 holes K1..K4: (4.0, +/-20.75), (76.0, +/-20.75), drill = 3.18 mm
-- Type-C J1: (4.0, 0.0) on X = 0 left edge
-- 10P Terminal CN7: (75.0, 0.0), pitch 3.5 mm, top-entry straight header
-- Isolated DC-DC U37 (B0505S-1W): (40.0, +17.40), height ~10.2 mm above PCB
-- LEDs LED8..LED11: (3.175, +/-12.45) and (3.175, +/-14.48)
-- SWD pads (3V3/DIO/CLK/GND): X = 11.43..19.05, Y = -19.05
+Adapted from revB/enclosure/generate_enclosure.py. All coordinates are in PCB1's
+top view. The board is a clearance model, not an electrical or assembly BOM.
+The two printable parts are individually exported, then re-imported and tested.
+See README.md for scope, source drawings and fastener/tolerance notes.
 """
-
 from __future__ import annotations
-
-import json
+import argparse
+import csv
+from importlib.metadata import version
 from pathlib import Path
+import re
+import sys
+from zipfile import ZipFile
 
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
-from mpl_toolkits.mplot3d.art3d import Poly3DCollection
 import numpy as np
+from PIL import Image, ImageDraw, ImageFont
 import trimesh
-
+from shapely import LineString, box, unary_union, set_precision
 from build123d import (
-    Align,
-    Axis,
-    Box,
-    BuildLine,
-    BuildPart,
-    BuildSketch,
-    Circle,
-    Compound,
-    Cylinder,
-    FilletPolyline,
-    Locations,
-    Mode,
-    Plane,
-    RectangleRounded,
-    SlotOverall,
-    Text,
-    chamfer,
-    export_step,
-    export_stl,
-    extrude,
-    fillet,
+    BuildPart, BuildSketch, Circle, Compound, Face, Locations, Mode, Plane,
+    RectangleRounded, Wire, export_step, export_stl, extrude, import_step,
 )
-
 OUT_DIR = Path(__file__).resolve().parent
 
 # PCB & cavity dimensions (mm)
@@ -64,29 +40,35 @@ OUT_L = CAV_L + 2 * WALL           # 85.1
 OUT_W = CAV_W + 2 * WALL           # 54.6
 OUT_R = CAV_R + WALL               # 6.36
 
-# Z stack-up (Z=0 is PCB bottom, Z=1.6 is PCB top)
-Z_BOT_EXT = -4.5
-Z_BOT_INT = -2.5   # 2.0 mm floor + 2.5 mm under-PCB lead clearance
-Z_SPLIT = 6.2      # above Type-C J1 so USB slot stays fully in bottom tray
-LIP_H = 1.2
-LIP_T = 1.0
-LIP_CLEAR = 0.18
-Z_TOP_INT = 12.8   # 11.2 mm clear above PCB top (clears B0505S-1W ~10.2 mm)
-Z_TOP_EXT = 14.8   # 2.0 mm roof (total enclosure height = 19.3 mm)
 
+# Z = 0 on PCB underside. Recesses leave 1.4 mm of solid floor.
+Z_BOT_EXT, Z_BOT_INT = -7.3, -3.4
+Z_SPLIT, LIP_H, LIP_T, LIP_CLEAR = 5.0, 1.2, 1.0, 0.22
+Z_TOP_INT, Z_TOP_EXT = PCB_T + 13.0, PCB_T + 15.0
+SEAT = Z_BOT_EXT + 2.50
+BOSS_Z = 1.70
+TAP_H = 8.5
+PILOT_R = 1.025   # M2.5 x 0.45, finish-drill and tap
+HOLE_R = 3.175/2
+CN7_Y_CLEAR = 19.15
+BOSS_FLAT = 18.70
+SW_X, SW_Y = 64.008, -9.144
+SW_WIN = (SW_X, SW_Y, 8.0, 6.0)
+TP_WIN = (16.51, -19.05, 13.80, 4.00)
+LED_WINDOWS = [(3.175, cy, 3.10, 5.00) for cy in (-13.462,13.462)]
+# LZTEC IB0505S-2W: pin 1, NOT the CPL origin or the case centre.
+# Manufacturer's bottom view: the pins are 0.90 mm from the +Y edge
+# in our top view. Pad 5 is reserved; model a tail there conservatively.
+U37_X, U37_Y = 35.560, 17.272
+U37_PINS = {1:'ISO_IN', 2:'GND', 4:'AGND', 5:'N/C', 6:'A5V'}
+U37_RECT = (U37_X-2.21+19.65/2, U37_Y+.90-7.05/2, 19.65, 7.05)
+U37_H = 10.16
 MOUNT_PTS = [
     (4.0, -20.75),
     (4.0, +20.75),
     (76.0, -20.75),
     (76.0, +20.75),
 ]
-
-# CN7 top-entry 10P 3.5mm straight header window
-CN7_X_MIN, CN7_X_MAX = 69.8, 80.0   # 10.2 mm wide
-CN7_Y_MIN, CN7_Y_MAX = -18.3, +18.3 # 36.6 mm long (leaves ~1.1 mm wall to K3/K4 M3 pilot)
-CN7_CX = (CN7_X_MIN + CN7_X_MAX) / 2.0
-CN7_L = CN7_X_MAX - CN7_X_MIN
-CN7_W = CN7_Y_MAX - CN7_Y_MIN
 
 # Exact CN7 pin centers (Pin 1 @ bottom -Y -> Pin 10 @ top +Y)
 CN7_LABELS = [
@@ -142,24 +124,6 @@ def _make_rounded_box(cx: float, cy: float, length: float, width: float, radius:
     return p.part
 
 
-def _make_slot_z(cx: float, cy: float, length: float, width: float, z0: float, height: float):
-    with BuildPart() as p:
-        with BuildSketch(Plane.XY.offset(z0)):
-            with Locations((cx, cy)):
-                SlotOverall(length, width)
-        extrude(amount=height)
-    return p.part
-
-
-def _make_slot_yz(x0: float, cy: float, cz: float, length_y: float, height_z: float, extrude_x: float):
-    with BuildPart() as p:
-        with BuildSketch(Plane.YZ.offset(x0)):
-            with Locations((cy, cz)):
-                SlotOverall(length_y, height_z)
-        extrude(amount=extrude_x)
-    return p.part
-
-
 def build_bottom_tray():
     # 1. Outer shell minus inner hollow cavity
     part = _make_rounded_plate(OUT_L, OUT_W, OUT_R, Z_BOT_EXT, Z_SPLIT - Z_BOT_EXT)
@@ -171,220 +135,491 @@ def build_bottom_tray():
         OUT_L - 2 * LIP_T, OUT_W - 2 * LIP_T, max(1.0, OUT_R - LIP_T),
         Z_SPLIT, LIP_H,
     )
+    # No edge rails under USB stakes or underside parts. The four bosses
+    # are integral to the floor, not rings separated by their counterbores.
+    for x, y in MOUNT_PTS:
+        part += _make_cyl(x, y, 2.90, Z_BOT_INT, -Z_BOT_INT)
+        part -= _make_cyl(x, y, 1.60, Z_BOT_EXT - .1, -Z_BOT_EXT + .2)
+        part -= _make_cyl(x, y, 2.85, Z_BOT_EXT - .1, SEAT - Z_BOT_EXT + .1)
+    return cut_ports(part)
 
-    # 3. Subtle PCB edge support ledges on left/right bottom (avoiding M3 standoffs)
-    for sx in (0.6, PCB_L - 0.6):
-        part = part + _make_rounded_box(sx, 0.0, 1.5, 22.0, 0.4, Z_BOT_INT, abs(Z_BOT_INT))
 
-    # 4. Four M3 corner standoffs (Z_BOT_INT .. 0.0), through-holes, and counterbores
-    for mx, my in MOUNT_PTS:
-        part = part + _make_cyl(mx, my, 2.9, Z_BOT_INT, abs(Z_BOT_INT))
-        part = part - _make_cyl(mx, my, 1.7, Z_BOT_EXT - 0.2, abs(Z_BOT_EXT) + 0.5)
-        part = part - _make_cyl(mx, my, 3.1, Z_BOT_EXT - 0.1, 2.2)
-
-    # 5. Type-C (J1) cutout on left wall (Y = 0, Z = 3.2 mm) + outer cable pocket
-    part = part - _make_slot_yz(-WALL - CLEAR_XY - 1.0, 0.0, 3.2, 11.4, 5.6, WALL + 3.0)
-    part = part - _make_slot_yz(-WALL - CLEAR_XY - 0.2, 0.0, 3.2, 13.6, 7.6, 1.1)
-
-    # 6. Chamfer bottom outer perimeter edge
-    bot_edges = part.edges().filter_by(lambda e: abs(e.center().Z - Z_BOT_EXT) < 0.05)
-    try:
-        part = chamfer(bot_edges, length=0.7)
-    except Exception:
-        pass
-
+def cut_ports(part):
+    # Both slots cross the split line. J1 and CN7 project beyond the PCB,
+    # so closed holes in a single half would trap a populated board.
+    for x0, span, z0, z1 in [(-4, 15.60, -1.25, 7.85),
+                             (79, 2*CN7_Y_CLEAR, .30, 10.70)]:
+        with BuildPart() as cutter:
+            with BuildSketch(Plane.YZ.offset(x0)):
+                with Locations((0, (z0+z1)/2)):
+                    RectangleRounded(span, z1-z0, .70)
+            extrude(amount=5)
+        part -= cutter.part
     return part
 
 
 def build_top_lid():
-    # 1. Outer shell minus inner hollow cavity minus mating lip rebate
-    part = _make_rounded_plate(OUT_L, OUT_W, OUT_R, Z_SPLIT, Z_TOP_EXT - Z_SPLIT)
-    part = part - _make_rounded_plate(CAV_L, CAV_W, CAV_R, Z_SPLIT - 0.1, Z_TOP_INT - Z_SPLIT + 0.1)
-    part = part - _make_ring(
-        OUT_L + 0.5, OUT_W + 0.5, OUT_R + 0.25,
-        OUT_L - 2 * (LIP_T + LIP_CLEAR), OUT_W - 2 * (LIP_T + LIP_CLEAR),
-        max(0.8, OUT_R - (LIP_T + LIP_CLEAR)),
-        Z_SPLIT - 0.1, LIP_H + 0.25,
-    )
-
-    # 2. Four descending M3 screw bosses from Z_TOP_INT down to Z = 1.65 (clipped away from CN7)
-    clip_zone = _make_rounded_box(CN7_CX, 0.0, CN7_L + 1.0, CN7_W + 0.2, 0.4, 1.0, Z_TOP_INT)
-    for mx, my in MOUNT_PTS:
-        boss = _make_cyl(mx, my, 2.55, 1.65, Z_TOP_INT - 1.65 + 0.2) - clip_zone
-        part = part + boss
-        part = part - _make_cyl(mx, my, 1.35, 1.5, Z_TOP_INT - 1.5 - 0.5)
-
-    # 3. Top-entry 10P terminal window (CN7)
-    part = part - _make_rounded_box(CN7_CX, 0.0, CN7_L, CN7_W, 0.8, Z_TOP_INT - 0.5, (Z_TOP_EXT - Z_TOP_INT) + 1.0)
-
-    # 4. Four LED holes (LED8, LED9 UART; LED10, LED11 CAN)
-    for lx, ly in [(3.175, 12.45), (3.175, 14.48), (3.175, -12.45), (3.175, -14.48)]:
-        part = part - _make_cyl(lx, ly, 0.95, Z_TOP_INT - 0.3, (Z_TOP_EXT - Z_TOP_INT) + 0.8)
-
-    # 5. SWD debug header window (3V3 / DIO / CLK / GND centered at X=15.24, Y=-19.05)
-    part = part - _make_slot_z(15.24, -19.05, 11.8, 4.4, Z_TOP_INT - 0.3, (Z_TOP_EXT - Z_TOP_INT) + 0.8)
-
-    # 6. Chamfer top outer perimeter edge BEFORE text debossing for speed
-    top_edges = part.edges().filter_by(lambda e: abs(e.center().Z - Z_TOP_EXT) < 0.05)
-    try:
-        part = chamfer(top_edges, length=0.7)
-    except Exception:
-        pass
-
-    # 7. Debossed top-surface labels in a SINGLE compound boolean cut
-    text_specs = [
-        ("CANable FD", 30.0, 5.5, 5.2, 0),
-        ("CAN-FD / 485 / 232 / TTL", 30.0, -1.5, 2.5, 0),
-        ("UART", 8.5, 13.45, 2.2, 0),
-        ("CAN", 8.5, -13.45, 2.2, 0),
-        ("SWD", 15.24, -15.1, 2.1, 0),
-    ] + [(lbl, 63.8, py, 2.15, 0) for py, lbl in CN7_LABELS]
-
-    try:
-        with BuildPart() as all_text:
-            with BuildSketch(Plane.XY.offset(Z_TOP_EXT - 0.35)):
-                for txt, tx, ty, tsize, tang in text_specs:
-                    with Locations((tx, ty)):
-                        Text(txt, font_size=tsize, rotation=tang, align=(Align.CENTER, Align.CENTER))
-            extrude(amount=0.5)
-        part = part - all_text.part
-    except Exception as exc:
-        print(f"Warning: skipped compound text deboss ({exc})", flush=True)
-
+    part = _make_rounded_plate(OUT_L, OUT_W, OUT_R, Z_SPLIT, Z_TOP_EXT-Z_SPLIT)
+    part -= _make_rounded_plate(CAV_L, CAV_W, CAV_R, Z_SPLIT-.1, Z_TOP_INT-Z_SPLIT+.1)
+    t = LIP_T + LIP_CLEAR
+    part -= _make_ring(OUT_L+.5, OUT_W+.5, OUT_R+.25,
+                       OUT_L-2*t, OUT_W-2*t, OUT_R-t, Z_SPLIT-.1, LIP_H+.30)
+    part = cut_ports(part)
+    # Flat on each of the two right pillars for the *horizontal* header.
+    relief = _make_rounded_box(77, 0, 12, 2*BOSS_FLAT, .3, 1, Z_TOP_INT)
+    for x, y in MOUNT_PTS:
+        boss = _make_cyl(x, y, 2.65, BOSS_Z, Z_TOP_INT-BOSS_Z+.1)
+        part += boss - relief if x > 40 else boss
+        part -= _make_cyl(x, y, PILOT_R, BOSS_Z-.1, TAP_H+.1)
+    for opening in [SW_WIN, TP_WIN, *LED_WINDOWS]:
+        part -= _make_rounded_box(*opening, .85, Z_TOP_INT-.2, 2.4)
     return part
 
 
-def build_reference_pcb():
-    """Reference PCB + main tall component keepouts for collision check & preview."""
-    pcb = _make_rounded_plate(PCB_L, PCB_W, PCB_R, 0.0, PCB_T)
-    for mx, my in MOUNT_PTS:
-        pcb = pcb - _make_cyl(mx, my, 1.59, -0.1, PCB_T + 0.2)
+# Simple original single-stroke legends, no dependency on CAD fonts. Encoding:
+# each point is XY, X=0..4 and Y=0..6, with '/' separating disjoint strokes.
+STROKES = {
+    'A':'000516364540/0242', 'B':'00063645443303/3342413000',
+    'C':'46060040', 'D':'00062645412000', 'E':'46060040/0333',
+    'F':'000646/0333', 'G':'460600404323', 'H':'0006/0343/4640',
+    'L':'060040', 'N':'00064046', 'O':'0040460600', 'P':'0006464303',
+    'R':'0006464303/1340', 'S':'460603434000', 'T':'0646/2620',
+    'U':'06004046', 'W':'0600234046',
+    '1':'052620/0040', '2':'064643030040', '3':'06464000/1343',
+    '4':'060242/4640', '5':'460603434000', '8':'0006464000/0343',
+    '.':'2021', '<':'460340', '-':'0343',
+}
 
-    j1 = _make_rounded_box(3.8, 0.0, 7.6, 9.0, 0.4, PCB_T, 3.2)
-    u37 = _make_rounded_box(40.0, 17.40, 11.6, 6.0, 0.3, PCB_T, 10.2)
-    cn7 = _make_rounded_box(75.0, 0.0, 7.2, 35.8, 0.3, PCB_T, 7.5)
-    return pcb + j1 + u37 + cn7
+
+def legends():
+    # x, y, centerline height, stroke width. CN7 pin 1 faces -Y.
+    yield 'CANABLE FD', 29.3, 4.8, 4.20, .80
+    yield 'C', 60.6, 5.0, 2.40, .45
+    yield 'UART', 10.8, 13.462, 2.00, .42
+    yield 'CAN', 10.0, -13.462, 2.00, .42
+    yield 'SWD', 15.2, -23.4, 1.90, .42
+    yield 'R', 21.59, -23.4, 1.90, .42
+    yield 'SW4', SW_X, SW_Y+5.7, 2.10, .42
+    yield '2 485', 52, SW_Y+3.20, 1.95, .42
+    yield '< ON', 53, SW_Y, 1.95, .42
+    yield '1 CAN', 52, SW_Y-3.20, 1.95, .42
+    for y, txt in CN7_LABELS:
+        yield txt, 74.05, y, 2.05, .42
+        yield '-', 80.30, y, 1.90, .42
 
 
-def verify_and_render(bot_part, top_part, pcb_part):
-    bot_stl = OUT_DIR / "CANable_CANFD_Bottom.stl"
-    top_stl = OUT_DIR / "CANable_CANFD_Top.stl"
-    pcb_stl = OUT_DIR / "_ref_pcb.stl"
-    export_stl(pcb_part, str(pcb_stl), tolerance=0.05, angular_tolerance=0.2)
+def lettering(txt, x, y, h, stroke):
+    paths = []
+    for i, char in enumerate(txt):
+        if char == ' ':
+            continue
+        cx = x + (i-(len(txt)-1)/2) * h * 1.15
+        for path in STROKES[char].split('/'):
+            line = LineString([(cx+(int(a)-2)*h/6, y+(int(b)-3)*h/6)
+                               for a, b in zip(path[::2], path[1::2])])
+            paths.append(line.buffer(stroke/2, cap_style='square', join_style='bevel'))
+    return set_precision(unary_union(paths), .001)
 
-    m_bot = trimesh.load(str(bot_stl))
-    m_top = trimesh.load(str(top_stl))
-    m_pcb = trimesh.load(str(pcb_stl))
 
-    print("Bottom watertight:", m_bot.is_watertight, "bounds:", np.round(m_bot.bounds, 2).tolist())
-    print("Top    watertight:", m_top.is_watertight, "bounds:", np.round(m_top.bounds, 2).tolist())
-    assert m_bot.is_watertight, "Bottom STL is not watertight!"
-    assert m_top.is_watertight, "Top STL is not watertight!"
+def engrave(lid):
+    avoid = [box(x-w/2, y-h/2, x+w/2, y+h/2)
+             for x, y, w, h in [SW_WIN, TP_WIN, *LED_WINDOWS]]
+    blanks, cutters = [], []
+    for spec in legends():
+        glyphs = lettering(*spec)
+        blanks.append(box(*glyphs.bounds))
+        def ring(coords):
+            return Wire.make_polygon([(x, y, Z_TOP_EXT-.45) for x,y in list(coords)[:-1]])
+        for shape in getattr(glyphs, 'geoms', [glyphs]):
+            face = Face(ring(shape.exterior.coords), [ring(i.coords) for i in shape.interiors])
+            cutters.append(extrude(face, amount=.60, dir=(0,0,1)))
+    d_win = min(a.distance(b) for a in blanks for b in avoid)
+    d_text = min(a.distance(b) for i,a in enumerate(blanks) for b in blanks[:i])
+    print(f'Legend bbox clearances: window {d_win:.3f}, other legend {d_text:.3f} mm')
+    assert d_win > .75 and d_text > .55
+    result = lid - Compound(children=cutters)
+    removed = lid.volume-result.volume
+    assert abs(removed-.45*sum(lettering(*s).area for s in legends())) < .01
+    print(f'Deboss: {len(blanks)} labels/marks, {removed:.3f} mm3 removed')
+    return result
 
-    # Check zero intersection between enclosure halves & PCB/component keepouts
-    vol_bot_pcb = (bot_part & pcb_part).volume
-    vol_top_pcb = (top_part & pcb_part).volume
-    vol_bot_top = (bot_part & top_part).volume
-    print(f"Intersection volumes (mm^3): bot∩pcb={vol_bot_pcb:.4f}, top∩pcb={vol_top_pcb:.4f}, bot∩top={vol_bot_top:.4f}")
-    assert vol_bot_pcb < 0.05, f"Bottom collides with PCB/components: {vol_bot_pcb}"
-    assert vol_top_pcb < 0.05, f"Top collides with PCB/components: {vol_top_pcb}"
-    assert vol_bot_top < 0.05, f"Top collides with Bottom: {vol_bot_top}"
 
-    pcb_stl.unlink(missing_ok=True)
+# x, y, X span, Y span, height (including allowance for joining).
+# Rectangles are mechanical reserves, not package or land-pattern drawings.
+BOTTOM = {
+    'D15': (5.537, 0, 3.40, 3.20, 1.70),
+    'D17': (68.529, -6.833, 3.40, 3.20, 1.70),
+    'R40': (63.246, -7.468, 2.30, 1.30, 1.30),
+    'R45': (66.802, -14.605, 1.30, 2.30, 1.30),
+    'R54': (51.816, -1.575, 2.30, 1.30, 1.30),
+    'C56': (13.335, -12.700, 1.30, 2.30, 1.40),
+    'C57': (23.495, -3.302, 1.30, 2.30, 1.40),
+    'C58': (15.240, -7.620, 2.30, 1.30, 1.40),
+    **{f'R{55+i}': (x*.0254, 12.70, 1.30, 2.30, 1.30)
+       for i,x in enumerate((1770,1850,1930,2010,2090))},
+}
+# Power-section envelopes, including an allowance for the solder joint in Z.
+POWER = {
+    'U39': (30.734, 16.612, 2.40, 2.15, 1.30),
+    'C41': (53.467, 8.890, 1.30, 2.30, 1.40),
+    'C59': (31.242, 13.589, 1.30, 2.30, 1.40),
+    'C60': (44.704, 8.444, 1.30, 2.30, 1.40),
+    'C61': (30.734, 11.532, 2.30, 1.30, 1.40),
+}
+LEDS = [(3.175, y) for y in (12.446, 14.478, -12.446, -14.478)]
+SWD_X = [11.43, 13.97, 16.51, 19.05, 21.59]
 
-    # Render 4-panel technical preview with full solid faces (no random face skipping)
-    vis_top_stl = OUT_DIR / "_vis_top.stl"
-    export_stl(top_part, str(vis_top_stl), tolerance=0.2, angular_tolerance=0.5)
-    m_top_vis = trimesh.load(str(vis_top_stl))
-    vis_top_stl.unlink(missing_ok=True)
-    print(f"Preview triangle counts: bot={len(m_bot.faces)}, top_vis={len(m_top_vis.faces)}, pcb={len(m_pcb.faces)}", flush=True)
 
-    def _plot_mesh(ax, mesh, base_rgb, alpha=1.0, dz=0.0, edge_alpha=0.0):
-        tris = mesh.vertices[mesh.faces].copy()
-        tris[:, :, 2] += dz
-        normals = mesh.face_normals
-        light = np.array([0.35, -0.45, 0.82])
-        light /= np.linalg.norm(light)
-        shade = 0.55 + 0.45 * np.clip(normals @ light, -0.3, 1.0)
-        rgb = np.clip(np.outer(shade, base_rgb), 0.0, 1.0)
-        rgba = np.column_stack([rgb, np.full(len(rgb), alpha)])
-        col = Poly3DCollection(
-            tris,
-            facecolors=rgba,
-            edgecolor=(0.15, 0.15, 0.15, edge_alpha) if edge_alpha > 0 else "none",
-            linewidth=0.15 if edge_alpha > 0 else 0.0,
-        )
-        ax.add_collection3d(col)
+def check_cpl(path):
+    # Either the EasyEDA Pro UTF-16 raw PnP or our UTF-8 assembly CPL.
+    raw = path.read_bytes().startswith((b'\xff\xfe',b'\xfe\xff'))
+    with path.open(encoding='utf16' if raw else 'utf-8-sig', newline='') as f:
+        rows = list(csv.DictReader(f,delimiter='\t' if raw else ','))
+    data = {row['Designator']:row for row in rows}
+    assert len(data) == len(rows)
+    bottom = {ref for ref,r in data.items() if r['Layer'].lower() in ('bottom','b')}
+    assert bottom == set(BOTTOM), ('Update bottom reserves', bottom ^ set(BOTTOM))
+    top = {'J1':(4,0), 'CN7':(75,0), 'SW4':(SW_X,SW_Y),
+           'U37':(U37_X+2.5*2.54,U37_Y), **POWER}   # midpoint of outer leads
+    top.update({f'LED{n}':p for n,p in enumerate(LEDS, 8)})
+    for ref,(x,y,*_) in {**BOTTOM,**top}.items():
+        row = data[ref]
+        if ref in top:
+            assert row['Layer'].lower() in ('top','t'), ref
+        xy = [float(row[c].removesuffix('mm')) for c in ['Mid X','Mid Y']]
+        assert np.allclose(xy, [x,y], atol=.002, rtol=0), (ref, xy, x, y)
+    angles = {'SW4':90,'J1':270,'CN7':90,'U37':0,'U39':180,
+              'C41':90,'C56':90,'C57':90,'C58':180,'C59':270,'C60':270,'C61':0,
+              'R40':180,'R45':270,'R54':0,'D15':0,'D17':0,
+              **{f'R{i}':270 for i in range(55,60)}}
+    for ref,angle in angles.items():
+        assert float(data[ref]['Rotation'])%360 == angle, ref
+    print(f'{path.name}: {len(top)} top-level reserves, {len(angles)} rotations, all {len(bottom)} underside centres OK')
 
-    fig = plt.figure(figsize=(15, 11), dpi=160)
-    fig.patch.set_facecolor("#F8FAFC")
 
-    panels = [
-        ("1. Assembled Isometric", 221, (28, -52), False),
-        ("2. Exploded Assembly (Top + PCB + Bottom)", 222, (24, -48), True),
-        ("3. Top Cover (LED / SWD / CN7 / Labels)", 223, (89, -90), False),
-        ("4. Bottom Tray & Type-C Side", 224, (30, -140), False),
-    ]
+def check_ipc(path):
+    expected = {}
+    def add(ref,pin,net,x,y):
+        expected[ref,str(pin)] = (net,x,y)
+    for i,(x,net) in enumerate(zip(SWD_X,['VCC','SWDIO','SWCLK','GND','NRST']),1):
+        add('TP1',i,net,x,-19.05)
+    for i,net in U37_PINS.items():
+        add('U37',i,net,U37_X+2.54*(i-1),U37_Y)
+    labels={'TTLR':'TTL_RX','TTLT':'TTL_TX','232T':'232_TX','232R':'232_RX'}
+    for i,(y,label) in enumerate(CN7_LABELS,1):
+        add('CN7',i,labels.get(label,label),75,y)
+    for i,(net,signx,signy) in enumerate([('CAN_RT',1,-1), ('RT_B',1,1),
+                                         ('485A',-1,1), ('CANH',-1,-1)],1):
+        add('SW4',i,net,SW_X+signx*3.810,SW_Y+signy*.635)
+    for line in path.read_text(encoding='ascii').splitlines():
+        if line[:3] not in ('317','327'):
+            continue
+        ref,pin = line[20:26].strip(), line[27:31].strip()
+        if ref not in ('CN7','U37','SW4','TP1'):
+            continue
+        net,x,y = expected.pop((ref,pin))
+        assert line[3:20].strip() == net, (ref,pin,net)
+        actual = np.array([int(line[42:49]),int(line[50:57])])*.00254
+        assert np.allclose(actual,[x,y],atol=.003,rtol=0), (ref,pin,actual,x,y)
+    assert not expected, expected
+    print(f'{path.name}: CN7, TP1, U37, SW4 (24 pad positions and nets) OK')
 
-    for title, sub, (elev, azim), exploded in panels:
-        ax = fig.add_subplot(sub, projection="3d")
-        ax.set_facecolor("#F8FAFC")
-        if sub == 221:
-            _plot_mesh(ax, m_bot, np.array([0.28, 0.34, 0.42]), alpha=1.0)
-            _plot_mesh(ax, m_top_vis, np.array([0.62, 0.68, 0.75]), alpha=0.82)
-            _plot_mesh(ax, m_pcb, np.array([0.10, 0.64, 0.29]), alpha=1.0)
-            zlim = (-15, 25)
-        elif sub == 222:
-            _plot_mesh(ax, m_bot, np.array([0.28, 0.34, 0.42]), alpha=1.0, dz=-12.0)
-            _plot_mesh(ax, m_pcb, np.array([0.10, 0.64, 0.29]), alpha=1.0, dz=0.0)
-            _plot_mesh(ax, m_top_vis, np.array([0.65, 0.72, 0.78]), alpha=1.0, dz=16.0)
-            zlim = (-22, 36)
-        elif sub == 223:
-            _plot_mesh(ax, m_top_vis, np.array([0.78, 0.83, 0.88]), alpha=1.0)
-            zlim = (-15, 25)
-        else:
-            _plot_mesh(ax, m_bot, np.array([0.30, 0.36, 0.45]), alpha=1.0)
-            _plot_mesh(ax, m_pcb, np.array([0.10, 0.64, 0.29]), alpha=0.75)
-            zlim = (-15, 25)
 
-        ax.set_xlim(-5, 88)
-        ax.set_ylim(-35, 35)
-        ax.set_zlim(*zlim)
-        ax.set_box_aspect((93, 70, zlim[1] - zlim[0]))
-        ax.view_init(elev=elev, azim=azim)
-        ax.set_title(title, fontsize=11, fontweight="bold", pad=8)
-        ax.set_xlabel("X (mm)", fontsize=8)
-        ax.set_ylabel("Y (mm)", fontsize=8)
-        ax.set_zlabel("Z (mm)", fontsize=8)
-        ax.tick_params(labelsize=7)
+def check_gerber(path):
+    with ZipFile(path) as z:
+        drill = z.read('Drill_NPTH_Through.DRL').decode('ascii')
+        plated = z.read('Drill_PTH_Through.DRL').decode('ascii')
+        gko = z.read('Gerber_BoardOutlineLayer.GKO').decode('ascii')
+    assert '%FSLAX45Y45*%' in gko and '%MOMM*%' in gko
+    def by_diameter(src,diameter):
+        assert 'METRIC,' in src
+        sizes = {}
+        holes = []
+        for row in src.splitlines():
+            if row.startswith('T') and 'C' in row:
+                tool,d = row.split('C')
+                sizes[tool] = float(d)
+            elif row.startswith('T'):
+                active = sizes[row]
+            elif row.startswith('X') and abs(active-diameter)<.001:
+                holes.append(tuple(map(float,row[1:].split('Y'))))
+        return holes
+    holes = by_diameter(drill,2*HOLE_R)
+    assert sorted(holes)==sorted(MOUNT_PTS), holes
+    plated_holes = by_diameter(plated,1.0)
+    for pin in U37_PINS:
+        xy = U37_X+(pin-1)*2.54, U37_Y
+        assert sum(np.allclose(h,xy,atol=.002,rtol=0) for h in plated_holes)==1, ('U37',pin,xy)
+    coords = np.array([(int(x),int(y)) for x,y in re.findall(
+        r'G0[12]X(-?\d+)Y(-?\d+)',gko)]) * .00001
+    a,b,c=PCB_L,PCB_W/2,PCB_R
+    outline = [(0,c-b),(0,b-c),(c,b),(a-c,b),(a,b-c),(a,c-b),(a-c,-b),(c,-b),(0,c-b)]
+    assert np.allclose(coords,outline,atol=.001,rtol=0)
+    ij = [(int(i),int(j)) for i,j in re.findall(r'G02X-?\d+Y-?\d+I(-?\d+)J(-?\d+)',gko)]
+    assert np.allclose(np.array(ij)*.00001, [(c,0),(0,-c),(-c,0),(0,c)], atol=.001,rtol=0)
+    print(f'{path.name}: GKO, 4 NPTH mounts D{HOLE_R*2:.3f} and 5 U37 PTH D1.000 mm OK')
 
-    plt.tight_layout()
-    preview_path = OUT_DIR / "preview_enclosure.png"
-    plt.savefig(preview_path, dpi=160, bbox_inches="tight")
-    plt.close(fig)
-    print("Saved preview:", preview_path)
+
+def named(part, name):
+    part.label = name
+    return part
+
+
+def reference():
+    board = _make_rounded_plate(PCB_L, PCB_W, PCB_R, 0, PCB_T)
+    for x,y in MOUNT_PTS:
+        board -= _make_cyl(x,y,HOLE_R,-.1,PCB_T+.2)
+    refs = {'PCB':board}
+    # J1 shell x=-1.084..6.266; CN7 mating face x=83.0.
+    for ref, dim in {
+        'J1': (2.591, 0, 7.35, 8.94, 3.26),
+        'CN7': (78.4, 0, 9.20, 36.0, 7.30),
+        'U37': (*U37_RECT, U37_H),
+        **POWER,
+        'SW4': (SW_X, SW_Y, 6.20, 3.67, 2.50),
+        **{f'LED{n}': (*p, 1.60, .90, 1.2) for n,p in enumerate(LEDS, 8)},
+    }.items():
+        refs[ref] = _make_rounded_box(*dim[:4], .05, PCB_T, dim[-1])
+    for n,x in enumerate(SWD_X, 1):
+        refs[f'Probe{n}'] = _make_cyl(x,-19.05,.65,PCB_T,.035)
+    for ref, (x,y,w,l,h) in BOTTOM.items():
+        refs[ref] = _make_rounded_box(x,y,w,l,.10,-h,h)
+    for n,(x,y) in enumerate([(75,y) for y,_ in CN7_LABELS] +
+                              [(U37_X+(i-1)*2.54,U37_Y) for i in U37_PINS]):
+        refs[f'Tail{n+1}'] = _make_cyl(x,y,.65,-2.50,2.50)
+    for x in (1.516, 5.716):
+        for y in (-4.325, 4.325):
+            refs[f'J1_stake_{x}_{y}'] = _make_rounded_box(x,y,2.1,1.05,.1,-1.2,1.2)
+    return refs
+
+
+def no_clash(note, a, b):
+    collision = a & b
+    volume = 0. if not collision else collision.volume
+    print(f'{note}: common volume {volume:.6f} mm3')
+    assert volume < 1e-5, note
+
+
+def verify_geometry(bot, top, parts):
+    # Check the two shell parts against the reference envelopes.
+    refs = Compound(children=list(parts.values()))
+    no_clash('Tray / lid', bot, top)
+    no_clash('Tray / reference stack', bot, refs)
+    no_clash('Lid / reference stack', top, refs)
+    # Check the whole insertion sweep of both protruding bodies, not only
+    # their seated positions. PCB periphery fits the vertical cavity.
+    for ref,x,w,l,h in [('J1',2.591,7.35,8.94,3.26),('CN7',78.4,9.20,36.,7.30)]:
+        no_clash(f'Tray / {ref} descent', bot, _make_rounded_box(x,0,w,l,.05,PCB_T,12))
+        no_clash(f'Lid / {ref} ascent', top, _make_rounded_box(x,0,w,l,.05,-3,3+PCB_T+h))
+    for ref,x0,x1,span,z0,z1 in [('USB plug',-4,-.5,14,-.2,6.8),
+                                 ('CN7 access',80.4,85,37.2,.90,10.10)]:
+        gauge = _make_rounded_box((x0+x1)/2,0,x1-x0,span,.05,z0,z1-z0)
+        for part in (bot,top):
+            no_clash(f'{ref} / {part.label}', part, gauge)
+    # A clear tool path down to both sliders over the full stroke. Also
+    # check probe cylinders aligned to the SWD + NRST positions.
+    sliders = _make_rounded_box(SW_X,SW_Y,6.6,4.1,.08,PCB_T+2.5,17)
+    no_clash('SW4 access gauge / lid', sliders, top)
+    no_clash('Five probe axes / lid',
+             Compound(children=[_make_cyl(x,-19.05,.75,PCB_T,18) for x in SWD_X]), top)
+    no_clash('Four LED axes / lid',
+             Compound(children=[_make_cyl(x,y,.85,PCB_T,18) for x,y in LEDS]), top)
+    # Clearance from nominal CN7 to the right-hand flats (critical in Y).
+    gap = top.distance_to(parts['CN7'])
+    assert gap > .695
+    print(f'CN7 / lid min gap {gap:.3f} mm; CN7 / side edges {CN7_Y_CLEAR-18:.2f} mm')
+    roof = top.distance_to(parts['U37'])
+    assert abs(roof - (Z_TOP_INT-PCB_T-U37_H)) < .001
+    print(f'Roof / U37 {roof:.3f} mm; PCB XY allowance {CLEAR_XY:.2f} each')
+    # Include the specified 2.21 +/- 0.50 mm pin-1 offset plus +/- 0.25
+    # for unmarked body dimensions. Not an assembly tolerance stack-up.
+    x,y,w,l = U37_RECT
+    worst = box(x-w/2-.50, y-l/2-.50, x+w/2+.75, y+l/2+.25)
+    gaps = {}
+    for ref,(u,v,a,b,_) in POWER.items():
+        gaps[ref] = worst.distance(box(u-a/2,v-b/2,u+a/2,v+b/2))
+    assert min(gaps.values()) > 0, gaps
+    print('U37 expanded XY envelope gap (mm):', *(f'{r}={d:.3f}' for r,d in gaps.items()))
+    for group in [list(POWER),list(BOTTOM)]:
+        for i,ref in enumerate(group):
+            for other in group[:i]:
+                assert parts[ref].distance_to(parts[other]) > 0, (ref,other)
+    tails = Compound(children=[body for r,body in parts.items() if r.startswith('Tail')])
+    no_clash('Trimmed tails / underside SMDs', tails,
+             Compound(children=[parts[r] for r in BOTTOM]))
+    smd = min(bot.distance_to(parts[x]) for x in BOTTOM)
+    print(f'Tray / {len(BOTTOM)} underside SMDs min {smd:.3f} mm; trimmed lead gap {-Z_BOT_INT-2.5:.2f} mm')
+    assert smd > 1.65
+    engagement = SEAT+12-BOSS_Z
+    assert 5 < engagement < TAP_H-1.5
+    print(f'M2.5x12: thread engagement {engagement:.2f} mm, remaining bore {TAP_H-engagement:.2f} mm')
+    # Verify an unbroken head seat and stem path through all four NPTHs.
+    for n,(x,y) in enumerate(MOUNT_PTS, 1):
+        gauge = _make_cyl(x,y,2.50,SEAT-2.1,2.1) + _make_cyl(x,y,1.25,SEAT,-SEAT+PCB_T)
+        no_clash(f'Fastener {n} / tray + board', gauge,
+                 Compound(children=[bot,parts['PCB']]))
+
+
+def emit(part, key):
+    root = OUT_DIR / f'CANable_CANFD_{key}'
+    step, stl = root.with_suffix('.step'), root.with_suffix('.stl')
+    assert part.is_valid and len(part.solids()) == 1
+    export_step(part, str(step))
+    export_stl(part, str(stl), tolerance=.035, angular_tolerance=.12)
+    reloaded = import_step(str(step))
+    assert reloaded.is_valid and len(reloaded.solids()) == 1
+    assert abs(reloaded.volume - part.volume) < .001
+    mesh = trimesh.load_mesh(str(stl))
+    assert mesh.is_volume and mesh.is_watertight and mesh.body_count == 1
+    assert abs(mesh.volume - part.volume) / part.volume < .001
+    print(f'{key}: STEP valid 1 solid {reloaded.volume:.3f} mm3; '
+          f'STL watertight {mesh.is_watertight}, {mesh.body_count} body '
+          f'{mesh.volume:.3f} mm3, bounds {np.round(mesh.bounds,3).tolist()}')
+    return mesh
+
+
+def compare_b2(folder, bot, top, parts):
+    """Optional reuse check, comparing against exported Rev B.2 files."""
+    def triangles(path, lid):
+        t = trimesh.load_mesh(str(path)).triangles
+        if lid:
+            # The coplanar outside skin is re-triangulated when its
+            # engraving changes. Keep every edge wall and recess except
+            # the small revision badge on the outside face.
+            skin = np.all(np.abs(t[:,:,2]-Z_TOP_EXT)<.001, axis=1)
+            mark = np.all((np.abs(t[:,:,0]-60.6)<4) & (np.abs(t[:,:,1]-5)<2)
+                          & (t[:,:,2]>Z_TOP_EXT-.46), axis=1)
+            t = t[~skin & ~mark]
+        return sorted(tuple(sorted(map(tuple,tri))) for tri in t)
+    ref = Compound(children=list(parts.values()))
+    for key,new in [('Bottom',bot),('Top',top)]:
+        name = f'CANable_CANFD_{key}'
+        old = import_step(str(folder/(name+'.step')))
+        assert old.is_valid and len(old.solids()) == 1
+        delta = 0
+        if key=='Top':
+            def area(text):
+                return lettering(text,60.6,5.0,2.40,.45).area
+            delta = .45*(area('B.2')-area('C'))
+        assert abs(new.volume-old.volume-delta) < .001, key
+        baseline = triangles(folder/(name+'.stl'),key=='Top')
+        assert triangles(OUT_DIR/(name+'.stl'),key=='Top') == baseline, key
+        print(f'{key} vs B.2: {len(baseline)} STL triangles match outside badge/outer lid plane; '
+              f'STEP volume change {new.volume-old.volume:.3f} mm3 as expected')
+        no_clash(f'B.2 {key} / Rev C reference stack',old,ref)
+
+
+def preview(bot, top):
+    """Orthographic projections of exported STL triangles; no CAD font needed."""
+    scale = 2
+    img = Image.new('RGB', (1750*scale,1100*scale), '#F2F5F6')
+    d = ImageDraw.Draw(img)
+    dark, teal, gold = '#102F41', '#087D80', '#EFAB3B'
+    def rect(points, fill):
+        d.rectangle(tuple(round(x*scale) for x in points), fill=fill)
+    def title(x,y,s,size=22,col=dark):
+        d.text((x*scale,y*scale),s,fill=col,font=ImageFont.load_default(size*scale))
+    def plane(mesh, color, x0,y0,k,axis=2,sign=1,limit=None,deboss=False):
+        # Sort only front-facing planar faces by depth. For side views
+        # display the exterior wall profiles, not the distant inside walls.
+        tri = mesh.triangles
+        depth = sign*tri[:,:,axis].mean(axis=1)
+        for i in np.argsort(depth):
+            if mesh.face_normals[i,axis]*sign < .99999:
+                continue
+            if limit is not None and depth[i] < limit:
+                continue
+            pts = tri[i][:,[0,1] if axis==2 else [1,2]].copy()
+            if axis == 0:
+                pts[:,0] *= sign
+            xy = np.rint((pts*[k,-k]+[x0,y0])*scale)
+            shade = color(depth[i]) if callable(color) else color
+            if deboss and abs(depth[i] - (Z_TOP_EXT-.45)) < .001:
+                shade = '#F1F8F9'
+            d.polygon([tuple(p) for p in xy], fill=shade)
+    rect((0,0,1750,104),dark)
+    title(55,22,'CANABLE FD   /   REV C',41,'white')
+    title(1000,35,'CASE    85.1 x 54.6 x 23.9 mm    /    PCB    80 x 49.5 mm',24,'#BFE9DF')
+    for x,s in [(55,'01    Lid   /   outside'),(913,'02    Tray   /   PCB removed')]:
+        title(x,135,s,26)
+    for x in (80,932):
+        rect((x-23,197,x+739,685),'#AED2D0')
+    def tray(z):
+        return dark if z > -1 else '#6B93A0'
+    plane(top, dark,80,441,8.92,deboss=True)
+    plane(bot, tray,932,441,8.92)
+    title(56,711,'SW4   /   ON toward USB    -    1 CAN, 2 RS485    -    R = NRST',22,teal)
+    title(913,711,'Four integral supports    /    M2.5 x 12 nylon    /    3.4 mm cavity',22,teal)
+    rect((55,772,1693,774),'#B4CED3')
+    for x,sign,txt,limit in [(55,-1,'03    USB-C   /   left wall',2.54),
+                              (913,1,'04    CN7   /   right wall',82.54)]:
+        title(x,795,txt,26)
+        x0,y0,k = x+375,985,8.2
+        rect((x0-20.2*k,y0-Z_TOP_EXT*k, x0+20.2*k,y0-Z_BOT_EXT*k),gold)
+        for m,c in [(bot,'#6B93A0'),(top,dark)]:
+            plane(m,c,x0,y0,k,axis=0,sign=sign,limit=limit)
+    img.resize((1750,1100),Image.Resampling.LANCZOS).save(OUT_DIR/'preview_enclosure.png')
 
 
 def main():
-    print("Building bottom tray...", flush=True)
-    bot = build_bottom_tray()
-    print("Building top lid...", flush=True)
-    top = build_top_lid()
-    print("Building reference PCB...", flush=True)
-    pcb = build_reference_pcb()
+    if not __debug__:
+        raise RuntimeError('Assertions must be enabled: do not use -O')
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument('--cpl',type=Path,help='Optional Rev C placement CSV cross-check')
+    cli.add_argument('--ipc',type=Path,help='Optional Rev C IPC-D-356A cross-check')
+    cli.add_argument('--gerber',type=Path,help='Optional Rev C Gerber ZIP for GKO and drills')
+    cli.add_argument('--compare-b2',type=Path,help='Optional path to the previous B.2 enclosure folder')
+    cli.add_argument('--check-only',action='store_true',help='Validate existing export files without rewriting them')
+    args = cli.parse_args()
+    print('Rev C enclosure: python',sys.version.split()[0],
+          *(f'{p}={version(p)}' for p in ('build123d','trimesh','shapely','numpy','pillow')))
+    if args.cpl:
+        check_cpl(args.cpl)
+    if args.ipc:
+        check_ipc(args.ipc)
+    if args.gerber:
+        check_gerber(args.gerber)
+    print('Body boxes: U37 x33.350..53.000 y11.122..18.172; '
+          'CN7 x73.8..83 y+/-18; SW4 x64.008 y-9.144')
+    if args.check_only:
+        bot = named(import_step(str(OUT_DIR/'CANable_CANFD_Bottom.step')),'Tray')
+        top = named(import_step(str(OUT_DIR/'CANable_CANFD_Top.step')),'Lid')
+    else:
+        bot = named(build_bottom_tray(),'Tray')
+        top = named(engrave(build_top_lid()),'Lid')
+    parts = reference()
+    verify_geometry(bot,top,parts)
+    if args.check_only:
+        for part,key in [(bot,'Bottom'),(top,'Top')]:
+            assert part.is_valid and len(part.solids()) == 1
+            mesh = trimesh.load_mesh(str(OUT_DIR/f'CANable_CANFD_{key}.stl'))
+            assert mesh.is_volume and mesh.is_watertight and mesh.body_count==1
+            assert abs(mesh.volume-part.volume)/part.volume < .001
+            print(f'{key}: STEP 1 solid, STL 1 body watertight, volumes {part.volume:.3f} / {mesh.volume:.3f} mm3')
+    else:
+        bottom_mesh = emit(bot,'Bottom')
+        top_mesh = emit(top,'Top')
+    asm = Compound(children=[bot,top]+[named(p,k) for k,p in parts.items()])
+    asm_path = OUT_DIR/'CANable_CANFD_Assembly.step'
+    if not args.check_only:
+        export_step(asm,str(asm_path))
+    check = import_step(str(asm_path))
+    assert check.is_valid and len(check.solids()) == len(parts)+2
+    reload = {body.label:body for body in check.children}
+    spec = {'Tray':bot,'Lid':top,**parts}
+    assert reload.keys() == spec.keys()
+    for ref,body in spec.items():
+        a,b = body.bounding_box(),reload[ref].bounding_box()
+        assert np.allclose([tuple(a.min),tuple(a.max)],[tuple(b.min),tuple(b.max)],
+                           atol=.001,rtol=0), ref
+        assert abs(body.volume-reload[ref].volume) < .001, ref
+    print(f'Assembly STEP valid ({len(check.solids())} solids; labels, bounds, volumes verified)')
+    if args.compare_b2:
+        compare_b2(args.compare_b2,bot,top,parts)
+    if not args.check_only:
+        preview(bottom_mesh,top_mesh)
+    print('PASS: model-level checks only. Trial print and populated-board fit test required.')
 
-    print("Exporting STEP/STL...", flush=True)
-    export_step(bot, str(OUT_DIR / "CANable_CANFD_Bottom.step"))
-    export_step(top, str(OUT_DIR / "CANable_CANFD_Top.step"))
-    export_stl(bot, str(OUT_DIR / "CANable_CANFD_Bottom.stl"), tolerance=0.05, angular_tolerance=0.15)
-    export_stl(top, str(OUT_DIR / "CANable_CANFD_Top.stl"), tolerance=0.05, angular_tolerance=0.15)
 
-    asm = Compound(children=[bot, top, pcb])
-    export_step(asm, str(OUT_DIR / "CANable_CANFD_Assembly.step"))
-
-    print("Verifying geometry & rendering preview...", flush=True)
-    verify_and_render(bot, top, pcb)
-
-
-if __name__ == "__main__":
+if __name__ == '__main__':
     main()

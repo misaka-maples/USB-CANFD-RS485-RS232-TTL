@@ -1,0 +1,26 @@
+diff --git a/Firmware/settings.h b/Firmware/settings.h
+index 19bbdac..99bc4c3 100644
+--- a/Firmware/settings.h
++++ b/Firmware/settings.h
+@@ -37,7 +37,20 @@
+ // Some boards use the ADM 3050 CAN transceiver chip which supports CAN baudrates up to 12 Mbaud.
+ // But MAX_CAN_BAUDRATE is always <= 10 MBaud because the processor running at 160 MHz cannot generate this baudrate.
+ 
+-#if defined(Multiboard)
++#if defined(CANableRevC)
++
++    // Maximum 24 characters!
++    #define ADAPTER_NAME        "CANable v3.0 RevC"
++
++    // CANable v3.0.0 / Rev C (STM32G431CBT6, no external crystal X3 -> HSI + HSI48/CRS)
++    // TJA1051T/3/1J + CA-IS3721HS -> rated up to 5 Mbaud.
++    // Default pins match board: TX LED = PA0, RX LED = PA15 (active-LOW), FDCAN1 = PB8/PB9 (AF9).
++    #define MAX_CAN_BAUDRATE    5
++    // -------------------
++    // PB8 (FDCAN1_RX) is shared with BOOT0 and driven HIGH by CA-IS3721HS when idle.
++    #define ALLOW_DISABLE_BOOT0 1
++
++#elif defined(Multiboard)
+ 
+     // MKS Makerbase + Walfront + DSD Tech + Jhoinrch before 2026 use default settings and there is no quartz.
+     #define MAX_CAN_BAUDRATE    10 // Makerbase supports 10 Mbaud, Walfront and DS-Tech only 5 Mbaud.

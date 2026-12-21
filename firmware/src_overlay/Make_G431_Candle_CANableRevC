@@ -1,0 +1,8 @@
+TARGET_FIRMWARE = Candlelight
+TARGET_BOARD    = CANableRevC
+TARGET_MCU      = STM32G431
+
+# v3.0.0 / Rev C has no external crystal X3; use internal HSI (16 MHz -> 160 MHz PLL) + HSI48/CRS.
+QUARTZ_FREQU    = 0
+
+include Build/GCC_Rules.mk

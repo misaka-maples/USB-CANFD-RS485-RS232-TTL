@@ -1,7 +1,10 @@
 # CANable-CANFD-TTL-RS232-RS485（隔离型四合一调试器）
 
-> **当前最新版本：`v3.0.2`**（最新硬件基线 **`HW v3.0.0` / PCB 丝印 `REV C`**）
+> **当前最新版本：`v3.1.0`**（最新硬件基线 **`HW v3.0.0` / PCB 丝印 `REV C`**，**2026-12-21 首件实机四合一全项验证通过**）
 >
+> - **新手/上板必读全流程教程（刷机、接线、CAN-FD/串口实战、装壳、排查）**：[`docs/USAGE_GUIDE.md`](docs/USAGE_GUIDE.md)
+> - **无晶振定制 CAN-FD 固件与一键烧录/自检工具包**：[`firmware/`](firmware/README.md)
+> - **3D 打印双片外壳（STEP/STL 与装配指南）**：[`enclosure/`](enclosure/README.md)
 > - 版本规则与全版本演进矩阵：[`VERSIONS.md`](VERSIONS.md) · [`CHANGELOG.md`](CHANGELOG.md)
 > - 最新版（`v3.0.0` / `revC`）嘉立创 EDA Pro MCP 实测与电气审查报告：[`docs/INSPECTION_v3.0.md`](docs/INSPECTION_v3.0.md)
 > - 交互式 1:1 焊接定位与多板打卡工具：[`soldering_map/index.html`](soldering_map/index.html)（支持 `v3.0.0` / `v2.0.1` / `v1.0.0` 三代切换）
@@ -16,13 +19,13 @@
 
 | 规范版本号 | PCB 丝印 | 目录 | 状态 | 隔离电源 `U37` | 数字隔离 `U8, U35` | 主控 `U5` | 贴装/插件件数 | 适用场景 |
 |---|---|---|---|---|---|---|---|---|
-| **`v3.0.0`** | **`REV C`** | [`revC/`](revC/README.md) | **当前最新（首件验证）** | 励至 `IB0505S-2W`（`C20608846`）+ `U39 TPS22919` 缓启 + `R55–R59` 预载 | **`CA-IS3721HS`**（`C428884`，**禁装 3722**） | `STM32G431CBT6`（128 KiB） | **92 件**（顶 79 + 底 13） | 国产低成本稳压方案；有 45 mA 预载（不满足 USB 挂起 `2.5 mA` 规范） |
+| **`v3.0.0`** | **`REV C`** | [`revC/`](revC/README.md) | **当前最新（首件实测通过）** | 励至 `IB0505S-2W`（`C20608846`）+ `U39 TPS22919` 缓启 + `R55–R59` 预载 | **`CA-IS3721HS`**（`C428884`，**禁装 3722**） | `STM32G431CBT6`（128 KiB） | **92 件**（顶 79 + 底 13） | 国产低成本稳压方案；有 45 mA 预载（不满足 USB 挂起 `2.5 mA` 规范） |
 | **`v2.0.1`** | `Rev B.2` | [`revB/`](revB/README.md) | **备选稳压（首件验证）** | TRACO `TMR 0511`（SIP-8 缺 4 脚，**需单独采购**） | **`ADuM1201CRZ`** / `CA-IS3722HS`（**禁装 3721**） | `STM32G431C8T6`（64 KiB） | **85 件**（顶 77 + 底 8） | 需更低静态功耗（无 45 mA 固定预载）时选用 |
 | `v1.0.0` | `Rev A` | 根目录存档 | **已废弃归档** | `B0505S-1W`（非稳压） | `CA-IS3722HS` / `ADuM1201CRZ` | `STM32G431C8T6` | 早期单面为主 | **严禁新投板**，仅作历史与已焊板返修存档 |
 
 > [!WARNING]
 > **新制板与 SMT 请直接使用 [`revC/fab/`](revC/fab/)（`v3.0.0`）或 [`revB/fab/`](revB/fab/)（`v2.0.1`）！**
-> 根目录下的 `CANable-TTL-RS232-RS485.eprj3`、`sch/`、`pcb/`、`enclosure/`、`CANable_CANFD_PCB1_Gerber.zip` 及 `CANable_CANFD_BOM*` 均为 **`v1.0.0`（第一版 Rev A）历史存档**，切勿直接用于新生产。
+> 根目录下的 `CANable-TTL-RS232-RS485.eprj3`、`sch/`、`pcb/`、`CANable_CANFD_PCB1_Gerber.zip` 及 `CANable_CANFD_BOM*` 均为 **`v1.0.0`（第一版 Rev A）历史存档**，切勿直接用于新生产。（根目录 [`enclosure/`](enclosure/README.md) 已于 `v3.1.0` 更新为 **`v3.0.0 / v2.0.1` 通用双片外壳**，历史 `v1.0.0` 外壳请从 Git 标签 `v1.1.0` 检出。）
 
 ---
 
@@ -50,18 +53,23 @@
 
 | 路径 | 所属版本 | 说明 |
 |---|---|---|
-| [`VERSIONS.md`](VERSIONS.md) / [`CHANGELOG.md`](CHANGELOG.md) | 全仓库 (`v3.0.2`) | SemVer 版本规范、历史映射表、防混料规则与完整更新日志 |
-| [`docs/INSPECTION_v3.0.md`](docs/INSPECTION_v3.0.md) | `v3.0.0` (`v3.0.2`) | 最新版嘉立创 EDA Pro MCP 实测报告、逐脚审查、电源预算与问题分级清单 |
+| [`VERSIONS.md`](VERSIONS.md) / [`CHANGELOG.md`](CHANGELOG.md) | 全仓库 (`v3.1.0`) | SemVer 版本规范、历史映射表、防混料规则与完整更新日志 |
+| [`docs/USAGE_GUIDE.md`](docs/USAGE_GUIDE.md) | `v3.0.0` (`v3.1.0`) | **全流程使用与刷机教程**：上电点检、免 ST-LINK USB DFU 一键烧录、CAN-FD/TTL/RS232/RS485 接线与实战、装壳与 FAQ |
+| [`docs/INSPECTION_v3.0.md`](docs/INSPECTION_v3.0.md) | `v3.0.0` (`v3.1.0`) | 最新版嘉立创 EDA Pro MCP 实测报告、逐脚审查、电源预算、问题分级清单与首件实测更新 |
+| [`firmware/`](firmware/README.md) | **`v3.0.0`** (`v3.1.0`) | **免晶振定制 CAN-FD 固件（`Candlelight` / `Slcan` `BIN/HEX`）**、一键烧录/关 `BOOT0`/自检/重进 DFU 工具、`python_lib` 与源码复现补丁 |
+| [`enclosure/`](enclosure/README.md) | **`v3.0.0 / v2.0.1`** (`v3.1.0`) | **最新双片 3D 打印外壳**（STEP/STL、装配占位体、预览图与攻丝装配说明；历史 `v1.0.0` 外壳归档于 `tag: v1.1.0`） |
 | [`revC/`](revC/README.md) | **`v3.0.0`**（最新硬件） | 独立 EDA 工程、已封存 Gerber/BOM/CPL（`fab/`）、3D 外壳（`enclosure/`）、SWD 烧录校验（`boot/`）、几何检查与 `verify.py` |
 | [`revB/`](revB/README.md) | **`v2.0.1`**（备选硬件） | 独立 EDA 工程、净版丝印 Gerber/BOM/CPL（`fab/`）、3D 外壳（`enclosure/`）、SWD 烧录校验（`boot/`）与 `verify.py` |
 | [`soldering_map/`](soldering_map/index.html) | `v3.0.2`（多代工具） | 1:1 交互式焊接位置图、1:1 放大封装引脚图、网表高亮与多板本地/局域网持久化服务（支持 `v3.0.0` / `v2.0.1` / `v1.0.0`） |
-| `CANable-TTL-RS232-RS485.eprj3`、`sch/`、`pcb/`、`enclosure/`、`CANable_CANFD_*` | `v1.0.0`（历史存档） | 初代 `Rev A` 工程与首批打样资料，仅作追溯存档，**新投板请勿使用** |
+| `CANable-TTL-RS232-RS485.eprj3`、`sch/`、`pcb/`、`CANable_CANFD_*` | `v1.0.0`（历史存档） | 初代 `Rev A` 工程与首批打样资料，仅作追溯存档，**新投板请勿使用** |
 
 ---
 
 ## 四、采购、装配与首件测试红线
 
-1. **首件验证状态**：`v3.0.0`（`revC/`）与 `v2.0.1`（`revB/`）均处于**首件放行前验证阶段（未完成实物通电与通信测试）**，投板请遵循 [`revC/REVIEW.md`](revC/REVIEW.md) 与 [`docs/INSPECTION_v3.0.md`](docs/INSPECTION_v3.0.md) 的首件顺序与限流上电要求。
+1. **首件验证状态**：
+   - **`v3.0.0`（`revC/`）已于 2026-12-21 完成首件焊接与实机全项测试通过**：在**未焊接外部晶振 `X3`** 条件下，`SL2.1A` USB Hub 分线、`STM32G431CBT6` 无晶振 `HSI + HSI48/CRS` 定制固件冷启动（`nSWBOOT0=0, nBOOT0=1`）、经典 CAN 2.0 与 CAN-FD `500k/2M`、`500k/5M` BRS（64B、`12 ns` 收发器延迟、`0` 错误）、`CH340C` `3.3V TTL` / 隔离 `RS232` / 隔离 `RS485` 全部验证通过。**注意**：批量“标准 USB 2.0 认证产品”仍受 [`docs/INSPECTION_v3.0.md`](docs/INSPECTION_v3.0.md) 所列设计边界（挂起电流 `> 2.5 mA`、`U20.11 T1IN` 接固定电平建议、`F1` 高温满载降额）约束。
+   - **`v2.0.1`（`revB/`）** 仍作为低静态功耗备选方案保留，目前处于**首件放行前验证阶段**。
 2. **分版本关键物料核对**：
    - **投 `v3.0.0` (`revC/`)**：`U8, U35 = CA-IS3721HS (C428884)`；`U37 = IB0505S-2W (C20608846)`（1 脚正、2 脚负、5 孔悬空）；`U5 = STM32G431CBT6 (C529355)`；底面 `R55–R58 = 470 Ω`、最左 `R59 = 2.2 kΩ` **五颗全焊**；`D13–D15` 必须用三脚 `ESDSLC5V0T2-TP (C668931)`。
    - **投 `v2.0.1` (`revB/`)**：`U8, U35 = ADuM1201CRZ (C660261)` 或反向匹配的 `CA-IS3722HS`；`U37 = TRACO TMR 0511`（1 脚负、2 脚正，单独采购）；`U5 = STM32G431C8T6 (C730096)`；无 `U39` 与底面预载电阻。
@@ -72,9 +80,25 @@
 
 ---
 
-## 五、交互式焊接地图（`soldering_map/`）与首刷烧录
+## 五、快速刷机、四合一使用与交互焊接地图
 
-### 交互式焊接地图
+### 三步快速上手（`v3.0.0 / Rev C` 免 ST-LINK，详见 [`docs/USAGE_GUIDE.md`](docs/USAGE_GUIDE.md)）
+
+空白板无需焊接外部晶振 `X3` 或 ST-LINK，直接插 Type-C（枚举出 `0483:df11`）后在 Linux 终端执行：
+
+```bash
+# 1. 一键安装 udev/dfu-util、移除抢占 /dev/ttyUSB0 的 brltty、校验并刷入无晶振 Candlelight 固件、自动关闭 PB8-BOOT0
+sudo bash firmware/tools/flash_revc.sh
+
+# 2. 拔掉 Type-C 静置 2 秒后重新插入，确认冷启动出现 1a40:0101 / 1d50:606f (can0) / 1a86:7523 (/dev/ttyUSB0)
+
+# 3. 运行板级回环自检（CAN 2.0 + CAN-FD 64B BRS）；TTL/RS232/RS485 接线见 docs/USAGE_GUIDE.md
+sudo python3 -B firmware/tools/self_test.py --all
+```
+
+> 后续升级固件免拆壳：执行 `sudo python3 -B firmware/tools/enter_dfu.py` 并按提示拔插 Type-C 即可回到 `0483:df11`（`slcan` 版串口发送 `*DFU`）。Windows 用户可用 `STM32CubeProgrammer` 烧录 [`firmware/dist/canable_v3_revc_candlelight_hsi.hex`](firmware/dist/canable_v3_revc_candlelight_hsi.hex) 并设 `nSWBOOT0=0, nBOOT0=1`。
+
+### 交互式焊接地图（`soldering_map/`）
 - **离线打开**：直接用浏览器打开 [`soldering_map/index.html`](soldering_map/index.html)（进度自动保存在 `localStorage`）。
 - **局域网持久化服务**：
   ```bash
@@ -82,15 +106,27 @@
   ```
   自动落盘到 `soldering_map/data/progress.json`（参考 `soldering_map/pcb-soldering-map.service.example`）。
 
-### 首刷与 `PB8-BOOT0` 选项字节（必读）
+### 硬件调试焊盘与 `PB8-BOOT0` 选项字节
 - **TP1 五点 SWD 焊盘（顶面自左至右）**：`1=VCC (3.3V 参考，勿反向供电)`、`2=SWDIO (U5.37)`、`3=SWCLK (U5.38)`、`4=GND (USB 侧)`、`5=NRST (U5.7)`。
 - **引出引脚定义（`STM32G431CBT6`）**：`FDCAN1_RX = PB8-BOOT0 (AF9)`、`FDCAN1_TX = PB9 (AF9)`、`USB = PA11/PA12`、`TX/RX LED = PA0/PA15 (低有效)`。
-- **防进 DFU 死循环**：因为 `PB8` 同时作为 `BOOT0` 并由隔离器驱动，首刷必须按 [`revC/boot/BOOT.md`](revC/boot/BOOT.md) 通过 SWD 烧录并核验选项字节 **`nSWBOOT0 = 0`、`nBOOT0 = 1`**（即 `(FLASH_OPTR & 0x0C000000) == 0x08000000`），且勿依赖外部 CAN 电平或等待 HSE 起振。
-- **常用固件**：[candleLight_fw](https://github.com/candle-usb/candleLight_fw) 或 [canable2-fw](https://github.com/normaldotcom/canable2-fw)（请使用适配内部时钟 `HSI/HSI48` 与 `128 KiB` CB Flash 链接脚本的构建）。
+- **防进 DFU 死循环**：因为 `PB8` 同时作为 `BOOT0` 并由默认高电平隔离器 `CA-IS3721HS` 驱动，首刷必须写入并核验选项字节 **`nSWBOOT0 = 0`、`nBOOT0 = 1`**（即 `(FLASH_OPTR & 0x0C000000) == 0x08000000`）；本仓库 `flash_revc.sh` 已内置自动设置，SWD 兜底方法见 [`revC/boot/BOOT.md`](revC/boot/BOOT.md)。
+- **定制固件源码**：基于 [`Elmue/CANable-2.5-firmware-Slcan-and-Candlelight`](https://github.com/Elmue/CANable-2.5-firmware-Slcan-and-Candlelight) 的 `CANableRevC` 补丁与复现脚本见 [`firmware/src_overlay/`](firmware/src_overlay/)。
 
 ---
 
-## 六、自动化验证复跑（`v3.0.0` / `v2.0.1`）
+## 六、3D 打印外壳（`enclosure/`）
+
+根目录 [`enclosure/`](enclosure/README.md) 已同步为 **`v3.0.0 / Rev C` 最新双片外壳**（与 **`v2.0.1 / Rev B.2`** 机械通用，**不兼容初代 `v1.0.0`**）：
+
+![CANable v3.0.0 / Rev C 3D 打印外壳预览](enclosure/preview_enclosure.png)
+
+- **外形尺寸**：`85.1 × 54.6 × 23.9 mm`（不含外伸端子），壳内底面净空 `3.4 mm`、顶面净高 `13 mm`（`IB0505S-2W` 顶部留有 `2.84 mm` 名义间隙）。
+- **开孔设计**：左侧 `USB-C` 侧槽、右侧卧式 `CN7` 侧窗（`38.3 × 10.4 mm`）、顶面 `SW4` 终端开关窗口（`8 × 6 mm`）、顶面 5 针 `TP1` SWD+NRST 窗口（`13.8 × 4 mm`）及双 LED 导光窗。
+- **打印与紧固**：使用非导电材质 1:1 打印 [上盖 STL](enclosure/CANable_CANFD_Top.stl) 与 [底壳 STL](enclosure/CANable_CANFD_Bottom.stl)；上盖 4 个 `Ø2.05 × 8.5 mm` 盲孔使用 **`M2.5 × 0.45` 盲孔丝锥**攻丝，插件 `CN7`、`U37` 底面焊脚修至 **`≤ 2.5 mm`**，使用 **`4 × M2.5 × 12 mm` 尼龙盘头螺钉**对角轻锁（详见 [`enclosure/README.md`](enclosure/README.md)）。
+
+---
+
+## 七、自动化验证复跑（`v3.0.0` / `v2.0.1`）
 
 ```bash
 # 校验 v3.0.0 (revC) 制造包 SHA-256、BOM/CPL/IPC/Gerber 一致性与 SWD 首刷脚本

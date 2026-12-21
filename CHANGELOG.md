@@ -4,6 +4,20 @@
 
 ---
 
+## [v3.1.0] - 2026-12-21
+
+### 新增（Added）
+- **独立免晶振 CAN-FD 固件与一键上板工具包 [`firmware/`](firmware/README.md)**：
+  - 基于 `Elmue/CANable-2.5-firmware-Slcan-and-Candlelight` 定制 `CANableRevC` 目标（`QUARTZ_FREQU=0`、`HSI 16 MHz → PLL 160 MHz` + `HSI48/CRS`、`ALLOW_DISABLE_BOOT0=1`、`MAX_CAN_BAUDRATE=5`、`PA0/PA15` 低有效 LED），提供已编译校验产物 `firmware/dist/canable_v3_revc_candlelight_hsi.{bin,hex}`、`canable_v3_revc_slcan_hsi.{bin,hex}` 及 `SHA256SUMS.txt`。
+  - 集成独立可运行工具 `firmware/tools/`：`flash_revc.sh`（自动安装 `dfu-util`、移除抢占 `/dev/ttyUSB0` 的 `brltty`、配置 `99-canable-revc.rules`、校验散列、处理 `dfu-util 0.9` `:leave` 退出码 `74` 并自动关闭 `PB8-BOOT0`）、`disable_boot0.py`、`enter_dfu.py`（内置 `libusb < 1.0.30` 兼容垫片）、`self_test.py`；附带 BSD-3-Clause `firmware/python_lib/` 与源码补丁/复现构建脚本 `firmware/src_overlay/`。
+- **全流程使用与刷机教程 [`docs/USAGE_GUIDE.md`](docs/USAGE_GUIDE.md)**：覆盖上电前点检、Linux/Windows 免 ST-LINK USB DFU 烧录、`CN7` 接线与地线/互斥红线、`SocketCAN` CAN 2.0 / CAN-FD（`2M`/`5M` BRS）、`3.3V TTL` / 隔离 `RS232` / 隔离 `RS485` 实战、免拆壳升级、3D 外壳装配与 FAQ。
+
+### 变更（Changed）
+- **根目录 3D 外壳 [`enclosure/`](enclosure/README.md) 升级至 `v3.0.0 / Rev C`（兼容 `v2.0.1 / Rev B.2`）**：同步最新双片 `STEP`/`STL`、装配占位体、`preview_enclosure.png`、`generate_enclosure.py` 与 `verification.txt`，并补充根目录版 `enclosure/README.md`（历史 `v1.0.0 / Rev A` 外壳仍保留于 Git 标签 `v1.1.0`）。
+- **记录 `v3.0.0 / Rev C` 首件实机验证通过**：同步更新 [README.md](README.md)、[VERSIONS.md](VERSIONS.md) 与 [docs/INSPECTION_v3.0.md](docs/INSPECTION_v3.0.md)，记载 2026-12-21 无晶振冷启动、CAN-FD `5M` BRS `12 ns` 回环及双机通信、`3.3V TTL`、隔离 `RS232`、隔离 `RS485` 全部实测通过，同时保留批量 USB 2.0 认证相关的 P1 设计边界提示。
+
+---
+
 ## [v3.0.2] - 2026-12-18
 
 ### 新增（Added）
