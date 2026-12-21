@@ -19,7 +19,8 @@
 
 | 规范版本号 (Git Tag) | 历史代号 / 板面丝印 | 对应目录 | 状态 |
 |---|---|---|---|
-| **`v3.2.1`**（当前仓库最新） | 重新生成 3D 打印外壳（缩小版 `USB-CANFD-RS485-RS232-TTL` + `V3.0 C` 凹槽刻字） | 根目录 `enclosure/` + 文档 | **Latest（当前最新）** |
+| **`v3.3.0`**（当前仓库最新） | 工业设计外壳改版（紧致双阶梯 Type-C / CN7 窗、45° 倒角、握持槽、TrueType 面板） | 根目录 `enclosure/` + 文档 | **Latest（当前最新）** |
+| `v3.2.1` | 重新生成 3D 打印外壳（缩小版 `USB-CANFD-RS485-RS232-TTL` + `V3.0 C` 凹槽刻字） | 根目录 `enclosure/` + 文档 | 历史里程碑 |
 | `v3.2.0` | 目录规范化为 `v3.0/`、`v2.0/`、`v1.0/` + 双机 `1M/5M` CAN-FD 实测记录 | 仓库根目录 + `v3.0/` + `v2.0/` + `v1.0/` + `docs/` | 历史里程碑 |
 | `v3.1.0` | `HW v3.0.0`（`REV C` 实测通过）+ 无晶振固件工具包 + 全流程教程 + v3.0 3D 外壳 | 仓库根目录 + `firmware/` + `enclosure/` + `docs/` | 历史里程碑 |
 | `v3.0.2` | `HW v3.0.0`（`REV C`）+ 文档/工具规范化 | 仓库根目录 + `v3.0/` + `docs/` + `soldering_map/` | 历史里程碑 |
@@ -53,7 +54,8 @@
 | `v3.0.2` | `2a63517` | 2026-12-18 | 版本标准化与全面核查版 | 新增 `VERSIONS.md`、`CHANGELOG.md`、[`docs/INSPECTION_v3.0.md`](docs/INSPECTION_v3.0.md)；更新根 `README.md` 与 `soldering_map/` 规范版本显示；完成嘉立创 EDA Pro MCP 最新版全面核查 |
 | `v3.1.0` | `59d2767` | 2026-12-21 | 实测放行、固件工具包、使用教程与新版 3D 外壳 | 记录 `v3.0.0 / Rev C` 首件全项实测通过；新增独立 [`firmware/`](firmware/README.md)（无晶振 `Candlelight`/`Slcan` 固件、`flash_revc.sh`、`disable_boot0.py`、`enter_dfu.py`、`self_test.py`、`python_lib` 与源码补丁）、全流程教程 [`docs/USAGE_GUIDE.md`](docs/USAGE_GUIDE.md)；根目录 [`enclosure/`](enclosure/README.md) 升级至 `v3.0.0 / v2.0.1` 双片外壳 |
 | `v3.2.0` | `24f6008` | 2026-12-21 | 项目更名、版本目录统一与双机压测记录 | 项目与仓库正式更名为 **`USB-CANFD-RS485-RS232-TTL`**（原 `CANable-CANFD-TTL-RS232-RS485`）；硬件目录统一整理为 **`v3.0/`**（原 `revC/`）、**`v2.0/`**（原 `revB/`）与 **`v1.0/`**（收拢根目录初代工程/BOM/Gerber 并增补 `v1.0/README.md`），保持 `v3.0/`（42 文件）与 `v2.0/`（41 文件）内部零修改且 `verify.py` 全过；补充对接 `ZLG USBCANFD-100U-mini` 的 `1M/5M` CAN-FD BRS 双机物理总线压测记录（`278` 帧 / `16,551 B`，`0` 错误） |
-| `v3.2.1` | `Tag v3.2.1` | 2026-12-21 | **新版 3D 外壳模型重绘（小字号阴刻凹槽）** | 在根目录 [`enclosure/`](enclosure/README.md) 重新建模导出 `USB_CANFD_RS485_RS232_TTL_{Top,Bottom}.{step,stl}` 与 `Assembly.step` 及预览图，上盖替换为更小字号的双行 `0.45 mm` 实体阴刻凹槽（`USB-CANFD` + `V3.0 C` / `RS485-RS232-TTL`），结构与 `v2.0`/`v3.0` 完全兼容 |
+| `v3.2.1` | `70c179f` | 2026-12-21 | 新版 3D 外壳模型重绘（小字号阴刻凹槽） | 在根目录 [`enclosure/`](enclosure/README.md) 重新建模导出 `USB_CANFD_RS485_RS232_TTL_{Top,Bottom}.{step,stl}` 与 `Assembly.step` 及预览图，上盖替换为更小字号的双行 `0.45 mm` 实体阴刻凹槽（`USB-CANFD` + `V3.0 C` / `RS485-RS232-TTL`），结构与 `v2.0`/`v3.0` 完全兼容 |
+| `v3.3.0` | `Tag v3.3.0` | 2026-12-21 | **工业设计外壳全面改版（收缝 + 倒角 + TrueType 面板）** | 机身减薄至 **`84.8 × 54.3 × 21.4 mm`**（减薄 `2.5 mm`）；新增顶 `1.5 mm` / 底 `1.2 mm` 45° 免支撑倒角、腰线阴影 V 型槽、两侧各 5 道防滑握持槽；**Type-C 双阶梯沉槽**（内圈 `9.64×3.96` 紧贴 **`0.35 mm`**）与 **`CN7` 贴合窗**（`36.80×8.05`，间隙 **`0.35–0.40 mm`**）；改用 `DejaVu Sans Bold` `0.40 mm` 实体阴刻面板（含 `AGND \| TTLR` 隔离线）与 3D 等轴测着色渲染预览 |
 
 ---
 

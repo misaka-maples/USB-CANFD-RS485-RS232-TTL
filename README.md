@@ -1,6 +1,6 @@
 # USB-CANFD-RS485-RS232-TTL（隔离型四合一调试器）
 
-> **当前最新版本：`v3.2.1`**（最新硬件基线 **`HW v3.0.0` / 目录 [`v3.0/`](v3.0/README.md) / PCB 丝印 `REV C`**，**2026-12-21 首件实机四合一与双机 `1M/5M` CAN-FD 全项验证通过**）
+> **当前最新版本：`v3.3.0`**（最新硬件基线 **`HW v3.0.0` / 目录 [`v3.0/`](v3.0/README.md) / PCB 丝印 `REV C`**，**2026-12-21 首件实机四合一与双机 `1M/5M` CAN-FD 全项验证通过**）
 >
 > - **新手/上板必读全流程教程（刷机、接线、CAN-FD/串口实战、装壳、排查）**：[`docs/USAGE_GUIDE.md`](docs/USAGE_GUIDE.md)
 > - **无晶振定制 CAN-FD 固件与一键烧录/自检工具包**：[`firmware/`](firmware/README.md)
@@ -57,7 +57,7 @@
 | [`docs/USAGE_GUIDE.md`](docs/USAGE_GUIDE.md) | `v3.0.0` (`v3.2.0`) | **全流程使用与刷机教程**：上电点检、免 ST-LINK USB DFU 一键烧录、CAN-FD/TTL/RS232/RS485 接线与实战、装壳与 FAQ |
 | [`docs/INSPECTION_v3.0.md`](docs/INSPECTION_v3.0.md) | `v3.0.0` (`v3.2.0`) | 最新版嘉立创 EDA Pro MCP 实测报告、逐脚审查、电源预算、问题分级清单与首件/双机实测更新 |
 | [`firmware/`](firmware/README.md) | **`v3.0.0`** (`v3.1.0`) | **免晶振定制 CAN-FD 固件（`Candlelight` / `Slcan` `BIN/HEX`）**、一键烧录/关 `BOOT0`/自检/重进 DFU 工具、`python_lib` 与源码复现补丁 |
-| [`enclosure/`](enclosure/README.md) | **`v3.0.0 / v2.0.1`** (`v3.1.0`) | **最新双片 3D 打印外壳**（STEP/STL、装配占位体、预览图与攻丝装配说明；历史 `v1.0.0` 外壳归档于 `tag: v1.1.0`） |
+| [`enclosure/`](enclosure/README.md) | **`v3.0 / v2.0`** (`v3.3.0`) | **工业设计双片 3D 打印外壳**（紧致双阶梯 Type-C + 贴合 CN7 窗 + 45° 倒角 + 握持槽 + `DejaVu Bold` 阴刻面板；`v3.0`/`v2.0` 内冻结旧壳保留） |
 | [`v3.0/`](v3.0/README.md) | **`v3.0.0`**（原 `revC/`） | 最新硬件独立 EDA 工程、已封存 Gerber/BOM/CPL（`fab/`）、3D 外壳（`enclosure/`）、SWD 烧录校验（`boot/`）、几何检查与 `verify.py` |
 | [`v2.0/`](v2.0/README.md) | **`v2.0.1`**（原 `revB/`） | 备选硬件独立 EDA 工程、净版丝印 Gerber/BOM/CPL（`fab/`）、3D 外壳（`enclosure/`）、SWD 烧录校验（`boot/`）与 `verify.py` |
 | [`v1.0/`](v1.0/README.md) | `v1.0.0`（历史存档） | 初代 `Rev A` 工程、Gerber、BOM 与报价单归档，仅作追溯存档，**新投板请勿使用** |
@@ -114,16 +114,18 @@ sudo python3 -B firmware/tools/self_test.py --all
 
 ---
 
-## 六、3D 打印外壳（`enclosure/`）
+## 六、3D 打印外壳（`enclosure/` · `v3.3.0` 工业设计改版）
 
-根目录 [`enclosure/`](enclosure/README.md) 已同步为 **`v3.0.0 / Rev C` 最新双片外壳**（与 **`v2.0.1 / Rev B.2`** 机械通用，**不兼容初代 `v1.0.0`**）：
+根目录 [`enclosure/`](enclosure/README.md) 已完成**结构收缝与外观升级**（兼容 **`v3.0 / Rev C`** 与 **`v2.0 / Rev B.2`**，**不兼容初代 `v1.0`**）：
 
-![USB-CANFD-RS485-RS232-TTL 3D 打印外壳预览](enclosure/preview_enclosure.png)
+![USB-CANFD-RS485-RS232-TTL v3.3.0 工业设计外壳预览](enclosure/preview_enclosure.png)
 
-- **外形尺寸**：`85.1 × 54.6 × 23.9 mm`（不含外伸端子），壳内底面净空 `3.4 mm`、顶面净高 `13 mm`（`IB0505S-2W` 顶部留有 `2.84 mm` 名义间隙）。
-- **外壳刻字工艺（`v3.2.1` 更新）**：上盖已重新生成为更小字号的双行 **`0.45 mm` 实体阴刻凹槽（Deboss）**——`USB-CANFD`（`2.60 mm`）+ `V3.0 C`（`2.05 mm`）/ `RS485-RS232-TTL`（`2.35 mm`），**非平面印刷**，翻转朝平台打印即可成型清晰凹字（亦可后期填色）。
-- **开孔设计**：左侧 `USB-C` 侧槽、右侧卧式 `CN7` 侧窗（`38.3 × 10.4 mm`）、顶面 `SW4` 终端开关窗口（`8 × 6 mm`）、顶面 5 针 `TP1` SWD+NRST 窗口（`13.8 × 4 mm`）及双 LED 导光窗。
-- **打印与紧固**：使用非导电材质 1:1 打印 [上盖 STL](enclosure/USB_CANFD_RS485_RS232_TTL_Top.stl) 与 [底壳 STL](enclosure/USB_CANFD_RS485_RS232_TTL_Bottom.stl)；上盖 4 个 `Ø2.05 × 8.5 mm` 盲孔使用 **`M2.5 × 0.45` 盲孔丝锥**攻丝，插件 `CN7`、`U37` 底面焊脚修至 **`≤ 2.5 mm`**，使用 **`4 × M2.5 × 12 mm` 尼龙盘头螺钉**对角轻锁（详见 [`enclosure/README.md`](enclosure/README.md)）。
+- **更薄更精致的外形**：**`84.8 × 54.3 × 21.4 mm`**（减薄 **`2.5 mm`**），顶 `1.5 mm` / 底 `1.2 mm` 45° 免支撑倒角、分模线阴影 V 型槽、两侧各 5 道防滑握持槽。
+- **收紧接口缝隙**：
+  - **Type-C (`J1`) 双阶梯沉槽**：内圈 **`9.64 × 3.96 mm`** 紧贴金属壳 **`0.35 mm`**（告别大黑洞），外圈浅沉 `1.28 mm`（`12.8 × 7.0 mm`）兼容粗包胶插头；
+  - **`CN7` 10P 端子贴合窗**：**`36.80 × 8.05 mm`**（左右 **`0.40 mm`**、下 **`0.35 mm`**、上 **`0.40 mm`**），座体外伸 `0.60 mm`。
+- **TrueType 工业面板（`0.40 mm` 实体阴刻凹槽，非平面印刷）**：采用 `DejaVu Sans Bold` 矢量字体（`USB-CANFD v3.0` / `RS485 · RS232 · TTL`），带竖向引脚分界线与 `AGND | TTLR` 隔离标线；胶囊型 LED / `SW4` / `TP1` 开窗。
+- **打印与紧固**：非导电材质 1:1 翻转刻字面朝平台打印 [上盖 STL](enclosure/USB_CANFD_RS485_RS232_TTL_Top.stl) 与 [底壳 STL](enclosure/USB_CANFD_RS485_RS232_TTL_Bottom.stl)；上盖 4 个 `Ø2.05 × 8.5 mm` 盲孔用 **`M2.5 × 0.45` 盲孔丝锥**攻丝，插件脚修至 **`≤ 2.5 mm`**，使用 **`4 × M2.5 × 12 mm` 尼龙盘头螺钉**对角轻锁（详见 [`enclosure/README.md`](enclosure/README.md)）。
 
 ---
 
