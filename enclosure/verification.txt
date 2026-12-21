@@ -1,13 +1,13 @@
-Rev C: checks on released fabrication data and exported models.
-Command (from revC/enclosure, with revB alongside revC):
-python -B -X utf8 generate_enclosure.py --check-only --cpl ../fab/CPL.csv --ipc ../validation/RevC.356a --gerber ../fab/Gerber.zip --compare-b2 ../../revB/enclosure
+USB-CANFD-RS485-RS232-TTL (v3.0 / Rev C) enclosure: checks on released v3.0 fabrication data and exported models.
+Command (from enclosure/, with v3.0 and v2.0 alongside):
+python -B -X utf8 generate_enclosure.py --check-only --cpl ../v3.0/fab/CPL.csv --ipc ../v3.0/validation/RevC.356a --gerber ../v3.0/fab/Gerber.zip --compare-b2 ../v2.0/enclosure
 
 SHA-256:
-5ed0b3e1cb04aa0c99c27ba3f468f087fc0417b805b1ac12455d1c4bf09d4126  ../fab/CPL.csv
-1ede1ab4af82a141888bb8b604d370f15873090cb804897bc6378e3179404708  ../validation/RevC.356a
-cf52c88657d6663add2e868394d93bf5cb400c093376fdf810b42387131b44bb  ../fab/Gerber.zip
+5ed0b3e1cb04aa0c99c27ba3f468f087fc0417b805b1ac12455d1c4bf09d4126  ../v3.0/fab/CPL.csv
+1ede1ab4af82a141888bb8b604d370f15873090cb804897bc6378e3179404708  ../v3.0/validation/RevC.356a
+cf52c88657d6663add2e868394d93bf5cb400c093376fdf810b42387131b44bb  ../v3.0/fab/Gerber.zip
 
-Rev C enclosure: python 3.13.2 build123d=0.14.0 trimesh=5.2.5 shapely=2.2.0 numpy=2.5.5 pillow=13.0.0
+Rev C enclosure: python 3.13.13 build123d=0.14.0 trimesh=5.2.5 shapely=2.2.0 numpy=2.5.5 pillow=13.0.0
 CPL.csv: 13 top-level reserves, 22 rotations, all 13 underside centres OK
 RevC.356a: CN7, TP1, U37, SW4 (24 pad positions and nets) OK
 Gerber.zip: GKO, 4 NPTH mounts D3.175 and 5 U37 PTH D1.000 mm OK
@@ -37,12 +37,12 @@ Fastener 2 / tray + board: common volume 0.000000 mm3
 Fastener 3 / tray + board: common volume 0.000000 mm3
 Fastener 4 / tray + board: common volume 0.000000 mm3
 Bottom: STEP 1 solid, STL 1 body watertight, volumes 22413.445 / 22412.828 mm3
-Top: STEP 1 solid, STL 1 body watertight, volumes 14425.385 / 14424.356 mm3
+Top: STEP 1 solid, STL 1 body watertight, volumes 14428.823 / 14427.794 mm3
 Assembly STEP valid (53 solids; labels, bounds, volumes verified)
-Bottom vs B.2: 6876 STL triangles match outside badge/outer lid plane; STEP volume change 0.000 mm3 as expected
-B.2 Bottom / Rev C reference stack: common volume 0.000000 mm3
-Top vs B.2: 9316 STL triangles match outside badge/outer lid plane; STEP volume change 2.201 mm3 as expected
-B.2 Top / Rev C reference stack: common volume 0.000000 mm3
+Bottom vs v2.0 (B.2): 3432 unique vertices match (tris 6876/6876) outside title block/outer lid plane; STEP volume change 0.000 mm3 as expected
+v2.0 (B.2) Bottom / v3.0 (Rev C) reference stack: common volume 0.000000 mm3
+Top vs v2.0 (B.2): 5244 unique vertices match (tris 8910/8910) outside title block/outer lid plane; STEP volume change 5.639 mm3 as expected
+v2.0 (B.2) Top / v3.0 (Rev C) reference stack: common volume 0.000000 mm3
 PASS: model-level checks only. Trial print and populated-board fit test required.
 
 stderr: empty

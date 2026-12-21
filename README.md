@@ -1,6 +1,6 @@
 # USB-CANFD-RS485-RS232-TTL（隔离型四合一调试器）
 
-> **当前最新版本：`v3.2.0`**（最新硬件基线 **`HW v3.0.0` / 目录 [`v3.0/`](v3.0/README.md) / PCB 丝印 `REV C`**，**2026-12-21 首件实机四合一与双机 `1M/5M` CAN-FD 全项验证通过**）
+> **当前最新版本：`v3.2.1`**（最新硬件基线 **`HW v3.0.0` / 目录 [`v3.0/`](v3.0/README.md) / PCB 丝印 `REV C`**，**2026-12-21 首件实机四合一与双机 `1M/5M` CAN-FD 全项验证通过**）
 >
 > - **新手/上板必读全流程教程（刷机、接线、CAN-FD/串口实战、装壳、排查）**：[`docs/USAGE_GUIDE.md`](docs/USAGE_GUIDE.md)
 > - **无晶振定制 CAN-FD 固件与一键烧录/自检工具包**：[`firmware/`](firmware/README.md)
@@ -118,11 +118,12 @@ sudo python3 -B firmware/tools/self_test.py --all
 
 根目录 [`enclosure/`](enclosure/README.md) 已同步为 **`v3.0.0 / Rev C` 最新双片外壳**（与 **`v2.0.1 / Rev B.2`** 机械通用，**不兼容初代 `v1.0.0`**）：
 
-![CANable v3.0.0 / Rev C 3D 打印外壳预览](enclosure/preview_enclosure.png)
+![USB-CANFD-RS485-RS232-TTL 3D 打印外壳预览](enclosure/preview_enclosure.png)
 
 - **外形尺寸**：`85.1 × 54.6 × 23.9 mm`（不含外伸端子），壳内底面净空 `3.4 mm`、顶面净高 `13 mm`（`IB0505S-2W` 顶部留有 `2.84 mm` 名义间隙）。
+- **外壳刻字工艺（`v3.2.1` 更新）**：上盖已重新生成为更小字号的双行 **`0.45 mm` 实体阴刻凹槽（Deboss）**——`USB-CANFD`（`2.60 mm`）+ `V3.0 C`（`2.05 mm`）/ `RS485-RS232-TTL`（`2.35 mm`），**非平面印刷**，翻转朝平台打印即可成型清晰凹字（亦可后期填色）。
 - **开孔设计**：左侧 `USB-C` 侧槽、右侧卧式 `CN7` 侧窗（`38.3 × 10.4 mm`）、顶面 `SW4` 终端开关窗口（`8 × 6 mm`）、顶面 5 针 `TP1` SWD+NRST 窗口（`13.8 × 4 mm`）及双 LED 导光窗。
-- **打印与紧固**：使用非导电材质 1:1 打印 [上盖 STL](enclosure/CANable_CANFD_Top.stl) 与 [底壳 STL](enclosure/CANable_CANFD_Bottom.stl)；上盖 4 个 `Ø2.05 × 8.5 mm` 盲孔使用 **`M2.5 × 0.45` 盲孔丝锥**攻丝，插件 `CN7`、`U37` 底面焊脚修至 **`≤ 2.5 mm`**，使用 **`4 × M2.5 × 12 mm` 尼龙盘头螺钉**对角轻锁（详见 [`enclosure/README.md`](enclosure/README.md)）。
+- **打印与紧固**：使用非导电材质 1:1 打印 [上盖 STL](enclosure/USB_CANFD_RS485_RS232_TTL_Top.stl) 与 [底壳 STL](enclosure/USB_CANFD_RS485_RS232_TTL_Bottom.stl)；上盖 4 个 `Ø2.05 × 8.5 mm` 盲孔使用 **`M2.5 × 0.45` 盲孔丝锥**攻丝，插件 `CN7`、`U37` 底面焊脚修至 **`≤ 2.5 mm`**，使用 **`4 × M2.5 × 12 mm` 尼龙盘头螺钉**对角轻锁（详见 [`enclosure/README.md`](enclosure/README.md)）。
 
 ---
 

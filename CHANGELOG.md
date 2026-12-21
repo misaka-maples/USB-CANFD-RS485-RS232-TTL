@@ -4,6 +4,15 @@
 
 ---
 
+## [v3.2.1] - 2026-12-21
+
+### 变更（Changed）
+- **重新生成根目录 3D 打印外壳模型 [`enclosure/`](enclosure/README.md)**（`build123d 0.14.0`）：
+  - 上盖外顶文字由旧版 `CANABLE FD`（`4.20 mm`）+ `C` 改为更小字号的双行 **`0.45 mm` 实体阴刻凹槽（Deboss）**：`USB-CANFD`（`2.60 mm`）+ `V3.0 C`（`2.05 mm`）/ `RS485-RS232-TTL`（`2.35 mm`），移除 `enclosure/CANable_CANFD_*.{step,stl}` 并导出 **`USB_CANFD_RS485_RS232_TTL_{Top,Bottom}.{step,stl}`** 与 **`USB_CANFD_RS485_RS232_TTL_Assembly.step`**；
+  - 同步更新 `preview_enclosure.png`、`verification.txt` 及 `enclosure/README.md` / `README.md` / `docs/USAGE_GUIDE.md` 中的模型链接与凹槽工艺说明；`v3.0/enclosure/` 与 `v2.0/enclosure/` 封存文件保持未改动，机械尺寸与安装孔 100% 兼容。
+
+---
+
 ## [v3.2.0] - 2026-12-21
 
 ### 变更（Changed）

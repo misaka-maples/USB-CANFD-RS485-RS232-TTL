@@ -274,7 +274,7 @@ python3 -B firmware/tools/self_test.py --uart /dev/ttyUSB0
 
 1. **耗材与打印朝向**
    - 必须使用 **PETG、PLA 或 ABS 等非导电绝缘材料**（严禁金属打印或含碳纤导电耗材）。
-   - **切片朝向**：下载 [`../enclosure/CANable_CANFD_Bottom.stl`](../enclosure/CANable_CANFD_Bottom.stl) 与 [`../enclosure/CANable_CANFD_Top.stl`](../enclosure/CANable_CANFD_Top.stl) 按 1:1 打印；**底壳外底朝打印平台**，**上盖翻转使外顶刻字面朝打印平台**（先试打一套检查侧槽与首层扩张，勿整体缩放）。
+   - **切片朝向**：下载 [`../enclosure/USB_CANFD_RS485_RS232_TTL_Bottom.stl`](../enclosure/USB_CANFD_RS485_RS232_TTL_Bottom.stl) 与 [`../enclosure/USB_CANFD_RS485_RS232_TTL_Top.stl`](../enclosure/USB_CANFD_RS485_RS232_TTL_Top.stl) 按 1:1 打印；**底壳外底朝打印平台**，**上盖翻转使外顶阴刻凹字面（`0.45 mm` 深凹槽）朝打印平台**（先试打一套检查侧槽与首层扩张，勿整体缩放）。
 2. **上盖柱孔攻丝（模型未预建螺纹）**
    - 上盖四角共有 4 个名义底孔 **`Ø2.05 × 8.5 mm` 盲孔**。打印后请用 **`M2.5 × 0.45` 盲孔丝锥**配合限深标志小心攻丝，有效牙深需覆盖约 `5.5 mm`，完成后彻底吹净塑料碎屑。
 3. **PCBA 修脚与装前清理**

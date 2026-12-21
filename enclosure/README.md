@@ -1,13 +1,14 @@
 # USB-CANFD-RS485-RS232-TTL `v3.0.0`（`Rev C`）/ `v2.0.1`（`Rev B.2`）双片 3D 打印外壳
 
-> **兼容性提示**
-> - 本目录已更新为最新 **`v3.0.0 / Rev C`** 双片 3D 打印外壳（上盖外侧刻字 `C`），与 [`../v3.0/enclosure/`](../v3.0/enclosure/) 模型文件字节级一致。
-> - **与 `v2.0.1 / Rev B.2` 机械通用**：`v3.0.0` 与 `v2.0.1` 除上盖外侧版号刻字外，开窗、定位台阶、柱孔与底壳完全相同；已有 `Rev B.2` 外壳可沿用（建议外贴板号标签避免误认烧录版本）。
-> - **不兼容初代 `v1.0.0 / Rev A` PCB**：初代板使用顶插直针 `CN7`、底面 `SW4`、4 针 `SWD` 与 `M3` 安装孔；如需历史 `v1.0.0` 外壳，请从 Git 标签 `v1.1.0`（Commit `aa2e29a`）检出。
+> **兼容性与刻字说明**
+> - 本目录已更新为 **`USB-CANFD-RS485-RS232-TTL` 最新双片 3D 打印外壳（`v3.2.1`）**：上盖外顶重新生成了**更小字号的双行阴刻标题（`USB-CANFD` `2.60 mm` + `V3.0 C` `2.05 mm` / `RS485-RS232-TTL` `2.35 mm`）**。
+> - **文字工艺为 3D 实体凹槽（阴刻 / Deboss，深 `0.45 mm`），不是平面印刷**：上盖顶壁总厚 `2.0 mm`，槽底余厚 `1.55 mm`；切片时将**上盖翻转、刻字面朝下贴平台打印**即可用普通单色 FDM 直接成型清晰凹字（后期可用丙烯马克笔填色擦平进一步增强对比度；预览图中浅白色仅用于区分凹槽底面）。
+> - **与 `v3.0` (`REV C`) 及 `v2.0` (`Rev B.2`) 机械完全通用**：开窗、定位台阶、柱孔与底壳尺寸完全不变；`v3.0/enclosure/` 与 `v2.0/enclosure/` 中冻结的历史模型文件保持未改动（SHA-256 封存）。
+> - **不兼容初代 `v1.0.0 / Rev A` PCB**：如需历史 `v1.0` 外壳，请从 Git 标签 `v1.1.0`（Commit `aa2e29a`）检出。
 
-单位均为 `mm`。新制时按 **1:1** 打印 [上盖 STL](CANable_CANFD_Top.stl) 和 [底壳 STL](CANable_CANFD_Bottom.stl) 各一件；[上盖 STEP](CANable_CANFD_Top.step)、[底壳 STEP](CANable_CANFD_Bottom.step) 可供二改；[装配 STEP](CANable_CANFD_Assembly.step) 包含 `v3.0.0 / Rev C` PCB 与重点器件简化占位体，**仅用于结构核对，不可整体打印**，亦非完整 PCBA。
+单位均为 `mm`。新制时按 **1:1** 打印 [上盖 STL](USB_CANFD_RS485_RS232_TTL_Top.stl) 和 [底壳 STL](USB_CANFD_RS485_RS232_TTL_Bottom.stl) 各一件；[上盖 STEP](USB_CANFD_RS485_RS232_TTL_Top.step)、[底壳 STEP](USB_CANFD_RS485_RS232_TTL_Bottom.step) 可供二改；[装配 STEP](USB_CANFD_RS485_RS232_TTL_Assembly.step) 包含 `v3.0.0 / Rev C` PCB 与重点器件简化占位体，**仅用于结构核对，不可整体打印**，亦非完整 PCBA。
 
-![CANable v3.0.0 / Rev C 上盖、底壳及侧面窗口预览](preview_enclosure.png)
+![USB-CANFD-RS485-RS232-TTL 上盖、底壳及侧面窗口预览](preview_enclosure.png)
 
 ## 朝向与开孔
 

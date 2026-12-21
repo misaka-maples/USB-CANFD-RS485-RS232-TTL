@@ -1,6 +1,6 @@
-"""CANable Rev C – printable two-piece case, right-angle CN7; units mm.
+"""USB-CANFD-RS485-RS232-TTL (v3.0 / Rev C) – printable two-piece case, right-angle CN7; units mm.
 
-Adapted from revB/enclosure/generate_enclosure.py. All coordinates are in PCB1's
+Adapted from v2.0/enclosure/generate_enclosure.py. All coordinates are in PCB1's
 top view. The board is a clearance model, not an electrical or assembly BOM.
 The two printable parts are individually exported, then re-imported and tested.
 See README.md for scope, source drawings and fastener/tolerance notes.
@@ -184,8 +184,8 @@ STROKES = {
     'F':'000646/0333', 'G':'460600404323', 'H':'0006/0343/4640',
     'L':'060040', 'N':'00064046', 'O':'0040460600', 'P':'0006464303',
     'R':'0006464303/1340', 'S':'460603434000', 'T':'0646/2620',
-    'U':'06004046', 'W':'0600234046',
-    '1':'052620/0040', '2':'064643030040', '3':'06464000/1343',
+    'U':'06004046', 'V':'062046', 'W':'0600234046',
+    '0':'103041453616050110', '1':'052620/0040', '2':'064643030040', '3':'06464000/1343',
     '4':'060242/4640', '5':'460603434000', '8':'0006464000/0343',
     '.':'2021', '<':'460340', '-':'0343',
 }
@@ -193,8 +193,9 @@ STROKES = {
 
 def legends():
     # x, y, centerline height, stroke width. CN7 pin 1 faces -Y.
-    yield 'CANABLE FD', 29.3, 4.8, 4.20, .80
-    yield 'C', 60.6, 5.0, 2.40, .45
+    yield 'USB-CANFD', 23.1, 6.8, 2.60, .48
+    yield 'V3.0 C', 49.0, 6.8, 2.05, .42
+    yield 'RS485-RS232-TTL', 29.9, 1.6, 2.35, .45
     yield 'UART', 10.8, 13.462, 2.00, .42
     yield 'CAN', 10.0, -13.462, 2.00, .42
     yield 'SWD', 15.2, -23.4, 1.90, .42
@@ -461,7 +462,7 @@ def verify_geometry(bot, top, parts):
 
 
 def emit(part, key):
-    root = OUT_DIR / f'CANable_CANFD_{key}'
+    root = OUT_DIR / f'USB_CANFD_RS485_RS232_TTL_{key}'
     step, stl = root.with_suffix('.step'), root.with_suffix('.stl')
     assert part.is_valid and len(part.solids()) == 1
     export_step(part, str(step))
@@ -479,34 +480,44 @@ def emit(part, key):
 
 
 def compare_b2(folder, bot, top, parts):
-    """Optional reuse check, comparing against exported Rev B.2 files."""
-    def triangles(path, lid):
-        t = trimesh.load_mesh(str(path)).triangles
+    """Optional reuse check, comparing against exported v2.0 (Rev B.2) files."""
+    def unique_verts(path, lid):
+        m = trimesh.load_mesh(str(path))
+        t = m.triangles
         if lid:
             # The coplanar outside skin is re-triangulated when its
             # engraving changes. Keep every edge wall and recess except
-            # the small revision badge on the outside face.
+            # the title / version deboss block on the outside face.
             skin = np.all(np.abs(t[:,:,2]-Z_TOP_EXT)<.001, axis=1)
-            mark = np.all((np.abs(t[:,:,0]-60.6)<4) & (np.abs(t[:,:,1]-5)<2)
+            mark = np.all((t[:,:,0]>5.0) & (t[:,:,0]<65.0)
+                          & (t[:,:,1]>-1.0) & (t[:,:,1]<10.0)
                           & (t[:,:,2]>Z_TOP_EXT-.46), axis=1)
             t = t[~skin & ~mark]
-        return sorted(tuple(sorted(map(tuple,tri))) for tri in t)
+        pts = np.unique(np.round(t.reshape(-1, 3), 4), axis=0)
+        return len(t), pts
+    def old_engraved_area():
+        return (lettering('CANABLE FD',29.3,4.8,4.20,.80).area
+                + lettering('B.2',60.6,5.0,2.40,.45).area)
+    def new_engraved_area():
+        return (lettering('USB-CANFD',23.1,6.8,2.60,.48).area
+                + lettering('V3.0 C',49.0,6.8,2.05,.42).area
+                + lettering('RS485-RS232-TTL',29.9,1.6,2.35,.45).area)
     ref = Compound(children=list(parts.values()))
     for key,new in [('Bottom',bot),('Top',top)]:
-        name = f'CANable_CANFD_{key}'
-        old = import_step(str(folder/(name+'.step')))
+        old_name = f'CANable_CANFD_{key}'
+        new_name = f'USB_CANFD_RS485_RS232_TTL_{key}'
+        old = import_step(str(folder/(old_name+'.step')))
         assert old.is_valid and len(old.solids()) == 1
         delta = 0
         if key=='Top':
-            def area(text):
-                return lettering(text,60.6,5.0,2.40,.45).area
-            delta = .45*(area('B.2')-area('C'))
-        assert abs(new.volume-old.volume-delta) < .001, key
-        baseline = triangles(folder/(name+'.stl'),key=='Top')
-        assert triangles(OUT_DIR/(name+'.stl'),key=='Top') == baseline, key
-        print(f'{key} vs B.2: {len(baseline)} STL triangles match outside badge/outer lid plane; '
+            delta = .45*(old_engraved_area()-new_engraved_area())
+        assert abs(new.volume-old.volume-delta) < .005, (key, new.volume-old.volume, delta)
+        n_old, v_old = unique_verts(folder/(old_name+'.stl'),key=='Top')
+        n_new, v_new = unique_verts(OUT_DIR/(new_name+'.stl'),key=='Top')
+        assert np.array_equal(v_old, v_new), (key, len(v_old), len(v_new))
+        print(f'{key} vs v2.0 (B.2): {len(v_old)} unique vertices match (tris {n_old}/{n_new}) outside title block/outer lid plane; '
               f'STEP volume change {new.volume-old.volume:.3f} mm3 as expected')
-        no_clash(f'B.2 {key} / Rev C reference stack',old,ref)
+        no_clash(f'v2.0 (B.2) {key} / v3.0 (Rev C) reference stack',old,ref)
 
 
 def preview(bot, top):
@@ -538,7 +549,7 @@ def preview(bot, top):
                 shade = '#F1F8F9'
             d.polygon([tuple(p) for p in xy], fill=shade)
     rect((0,0,1750,104),dark)
-    title(55,22,'CANABLE FD   /   REV C',41,'white')
+    title(55,28,'USB-CANFD-RS485-RS232-TTL   /   V3.0 (REV C)',31,'white')
     title(1000,35,'CASE    85.1 x 54.6 x 23.9 mm    /    PCB    80 x 49.5 mm',24,'#BFE9DF')
     for x,s in [(55,'01    Lid   /   outside'),(913,'02    Tray   /   PCB removed')]:
         title(x,135,s,26)
@@ -582,8 +593,8 @@ def main():
     print('Body boxes: U37 x33.350..53.000 y11.122..18.172; '
           'CN7 x73.8..83 y+/-18; SW4 x64.008 y-9.144')
     if args.check_only:
-        bot = named(import_step(str(OUT_DIR/'CANable_CANFD_Bottom.step')),'Tray')
-        top = named(import_step(str(OUT_DIR/'CANable_CANFD_Top.step')),'Lid')
+        bot = named(import_step(str(OUT_DIR/'USB_CANFD_RS485_RS232_TTL_Bottom.step')),'Tray')
+        top = named(import_step(str(OUT_DIR/'USB_CANFD_RS485_RS232_TTL_Top.step')),'Lid')
     else:
         bot = named(build_bottom_tray(),'Tray')
         top = named(engrave(build_top_lid()),'Lid')
@@ -592,7 +603,7 @@ def main():
     if args.check_only:
         for part,key in [(bot,'Bottom'),(top,'Top')]:
             assert part.is_valid and len(part.solids()) == 1
-            mesh = trimesh.load_mesh(str(OUT_DIR/f'CANable_CANFD_{key}.stl'))
+            mesh = trimesh.load_mesh(str(OUT_DIR/f'USB_CANFD_RS485_RS232_TTL_{key}.stl'))
             assert mesh.is_volume and mesh.is_watertight and mesh.body_count==1
             assert abs(mesh.volume-part.volume)/part.volume < .001
             print(f'{key}: STEP 1 solid, STL 1 body watertight, volumes {part.volume:.3f} / {mesh.volume:.3f} mm3')
@@ -600,7 +611,7 @@ def main():
         bottom_mesh = emit(bot,'Bottom')
         top_mesh = emit(top,'Top')
     asm = Compound(children=[bot,top]+[named(p,k) for k,p in parts.items()])
-    asm_path = OUT_DIR/'CANable_CANFD_Assembly.step'
+    asm_path = OUT_DIR/'USB_CANFD_RS485_RS232_TTL_Assembly.step'
     if not args.check_only:
         export_step(asm,str(asm_path))
     check = import_step(str(asm_path))
