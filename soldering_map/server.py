@@ -129,7 +129,7 @@ def make_handler(data_path):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="CANable-CANFD interactive PCB soldering map server")
+    parser = argparse.ArgumentParser(description="USB-CANFD-RS485-RS232-TTL interactive PCB soldering map server")
     parser.add_argument("--host", default="0.0.0.0", help="Bind address (default: 0.0.0.0)")
     parser.add_argument("--port", type=int, default=18765, help="Listen port (default: 18765)")
     parser.add_argument(

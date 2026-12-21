@@ -1,7 +1,7 @@
-# CANable `v3.0.0`（`Rev C`）/ `v2.0.1`（`Rev B.2`）双片 3D 打印外壳
+# USB-CANFD-RS485-RS232-TTL `v3.0.0`（`Rev C`）/ `v2.0.1`（`Rev B.2`）双片 3D 打印外壳
 
 > **兼容性提示**
-> - 本目录已更新为最新 **`v3.0.0 / Rev C`** 双片 3D 打印外壳（上盖外侧刻字 `C`），与 [`../revC/enclosure/`](../revC/enclosure/) 模型文件字节级一致。
+> - 本目录已更新为最新 **`v3.0.0 / Rev C`** 双片 3D 打印外壳（上盖外侧刻字 `C`），与 [`../v3.0/enclosure/`](../v3.0/enclosure/) 模型文件字节级一致。
 > - **与 `v2.0.1 / Rev B.2` 机械通用**：`v3.0.0` 与 `v2.0.1` 除上盖外侧版号刻字外，开窗、定位台阶、柱孔与底壳完全相同；已有 `Rev B.2` 外壳可沿用（建议外贴板号标签避免误认烧录版本）。
 > - **不兼容初代 `v1.0.0 / Rev A` PCB**：初代板使用顶插直针 `CN7`、底面 `SW4`、4 针 `SWD` 与 `M3` 安装孔；如需历史 `v1.0.0` 外壳，请从 Git 标签 `v1.1.0`（Commit `aa2e29a`）检出。
 
@@ -41,10 +41,10 @@ PCB 顶视，`USB-C` 在左，`CN7` 端子在右。原点为左板边中点，`+
 ```sh
 python -m pip install build123d==0.14.0 trimesh==5.2.5 shapely==2.2.0 numpy==2.5.5 pillow==13.0.0
 python -B generate_enclosure.py --check-only \
-  --cpl ../revC/fab/CPL.csv \
-  --ipc ../revC/validation/RevC.356a \
-  --gerber ../revC/fab/Gerber.zip \
-  --compare-b2 ../revB/enclosure
+  --cpl ../v3.0/fab/CPL.csv \
+  --ipc ../v3.0/validation/RevC.356a \
+  --gerber ../v3.0/fab/Gerber.zip \
+  --compare-b2 ../v2.0/enclosure
 ```
 
 须传入包含插件的完整 `CPL.csv`（不能用 `CPL-SMT.csv`）。如需查看完整使用与接线说明，请阅读 [`../docs/USAGE_GUIDE.md`](../docs/USAGE_GUIDE.md)。

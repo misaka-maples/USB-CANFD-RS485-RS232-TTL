@@ -1,10 +1,10 @@
 # 最新版硬件（`v3.0.0` / `revC`）嘉立创 EDA Pro MCP 实时核查与电气审查报告
 
-- **审查对象**：硬件基线 **`HW v3.0.0`**（PCB 丝印 **`REV C`**，工程目录 [`../revC/`](../revC/README.md)）
+- **审查对象**：硬件基线 **`HW v3.0.0`**（PCB 丝印 **`REV C`**，工程目录 [`../v3.0/`](../v3.0/README.md)）
 - **检查日期**：2026-12-18
 - **检查工具与依据**：
   - 嘉立创 EDA Pro MCP 引擎（`JLCEDA Pro v4.1.126.e878aa07`）对隔离副本工程执行 `format.validate`、无头实时原理图 ERC、实时 PCB DRC / 飞线 / 规则配置读取及实时网表四方逐针比对；
-  - 仓库内自检脚本 `python3 -B revC/verify.py`、`python3 -B revC/boot/test_boot.py`；
+  - 仓库内自检脚本 `python3 -B v3.0/verify.py`、`python3 -B v3.0/boot/test_boot.py`；
   - 14 组核心 IC 与接口原厂规格书逐脚核对、定量 5V USB 功耗与 `F1` 热降额核算、`Gerber.zip` 11 层直接解析；
   - 逐条复核并纠偏历史外部报告《`CANable-RevC 电气检查报告.md`》（2026-12-15）。
 
@@ -13,7 +13,7 @@
 ## 总体结论
 
 1. **连通性、网表一致性与制板包匹配度：通过（0 开短路、0 错接、0 DRC 违规、0 飞线）**
-   - 嘉立创 EDA Pro MCP 实时提取的原理图网表、PCB 实时网表与已封存 `revC/validation/RevC.356a` / `pins.json` 在 **96 个位号、368 个总引脚（316 个已连引脚 + 52 个 `N/C` 引脚）、73 条网络** 上 **100% 逐针吻合（0 差异）**；实时 PCB 组件接口自动归属的 94 个位号（358 个引脚）及通过 `pcb_PrimitivePad` 单独核验的 `TP1`/`U37` 共 10 颗自由焊盘（合计 371 个物理焊盘）亦全部吻合无误。
+   - 嘉立创 EDA Pro MCP 实时提取的原理图网表、PCB 实时网表与已封存 `v3.0/validation/RevC.356a` / `pins.json` 在 **96 个位号、368 个总引脚（316 个已连引脚 + 52 个 `N/C` 引脚）、73 条网络** 上 **100% 逐针吻合（0 差异）**；实时 PCB 组件接口自动归属的 94 个位号（358 个引脚）及通过 `pcb_PrimitivePad` 单独核验的 `TP1`/`U37` 共 10 颗自由焊盘（合计 371 个物理焊盘）亦全部吻合无误。
    - 封装、极性、电源域分配与 `CA-IS3721HS`（`U8/U35`）、`IB0505S-2W`（`U37`）、`TPS22919DCKR`（`U39`）、`STM32G431CBT6`（`U5`）、`TJA1051T/3/1J`（`U4`）等硬件重布改动均与文档定义一致，未发现网络短接或飞线遗漏。
 2. **工程风险与投产边界：可作首件试制验证，不可按“标准 USB 2.0 总线供电合规产品”直接量产放行**
    - **硬阻断/严重隐患（P1）**：
@@ -23,13 +23,13 @@
    - **安全与接口边界**：本板正反两面同层最小跨域铜距为 **`1.09987 mm`**（位于 `CN7.7 AGND` 与 `CN7.8 TTL_RX` 之间），板上无开槽，**仅限功能隔离（消除地环路）**，不具备安规耐压等级，严禁用于危险高压场合。
 
 > [!NOTE]
-> **实机首件验证更新（2026-12-21）**：首片焊接完成的 **`v3.0.0 / Rev C`** 样板（未焊接外部晶振 `X3`）已通过纯 USB DFU 刷写定制无晶振固件 [`canable_v3_revc_candlelight_hsi.bin`](../firmware/dist/canable_v3_revc_candlelight_hsi.bin)、`PB8-BOOT0` Option Bytes 写入（`nSWBOOT0=0, nBOOT0=1`）及冷拔插启动验证，并顺利通过 **CAN 2.0、CAN-FD `500k/2M` 与 `500k/5M` BRS（64B、`Measured transceiver chip delay: 12 ns`、`0` 错误）、`CH340C` `3.3V TTL`、隔离 `RS232` 及隔离 `RS485` 全部功能测试**。前述 P1 事项（USB 2.0 挂起 `2.5 mA` 电流限制、`U20.11 T1IN` 固定电平建议、`F1` 高温满载降额）继续作为后续硬件改版与批量合规放行的工程边界保留。
+> **实机首件验证更新（2026-12-21）**：首片焊接完成的 **`v3.0.0 / Rev C`** 样板（未焊接外部晶振 `X3`）已通过纯 USB DFU 刷写定制无晶振固件 [`canable_v3_revc_candlelight_hsi.bin`](../firmware/dist/canable_v3_revc_candlelight_hsi.bin)、`PB8-BOOT0` Option Bytes 写入（`nSWBOOT0=0, nBOOT0=1`）及冷拔插启动验证，顺利通过 **CAN 2.0、CAN-FD `500k/2M` 与 `500k/5M` BRS（64B、`Measured transceiver chip delay: 12 ns`、`0` 错误）、`CH340C` `3.3V TTL`、隔离 `RS232` 及隔离 `RS485` 全部功能测试**；并进一步完成对接 **`ZLG USBCANFD-100U-mini`（`60 MHz` 晶振）** 的四档真实物理总线互通与压测（含 `1M/5M BRS` 100×64B 双向突发与 20×64B RTT 往返，总计 **`278` 帧 / `16,551 B`，`0` 丢帧、`0` 错帧、`RXE=0 / TXE=0`**）。前述 P1 事项（USB 2.0 挂起 `2.5 mA` 电流限制、`U20.11 T1IN` 固定电平建议、`F1` 高温满载降额）继续作为后续硬件改版与批量合规放行的工程边界保留。
 
 ---
 
 ## 一、嘉立创 EDA Pro MCP（`v4.1.126`）实时工程校验
 
-> 所有实时操作均在隔离副本上无头执行，检查完毕后已调用 `session.close(..., destroy=true)` 销毁进程，仓库内 [`revC/`](../revC/README.md)（42 项 `SHA256SUMS.txt`）保持字节级未改动。
+> 所有实时操作均在隔离副本上无头执行，检查完毕后已调用 `session.close(..., destroy=true)` 销毁进程，仓库内 [`v3.0/`](../v3.0/README.md)（42 项 `SHA256SUMS.txt`）保持字节级未改动。
 
 ### 1.1 源文件格式校验（`format.validate`）
 
@@ -37,12 +37,12 @@
 |---|---:|---|---|---|
 | `sch/Schematic1/P1.esch2` | 9,131 条 / 106 docs (LF) | **`ok: true`**（`error: 0, warn: 0, info: 1`） | `ok: true` | 仅 1 条跨文件 `META.schematic` 引用 `info` 提示 |
 | `pcb/PCB1.epcb2` | 7,328 条 / 86 docs (LF) | **`ok: true`**（`error: 0, warn: 0, info: 1`） | `ok: true` | 仅 1 条跨文件 `META.board` 引用 `info` 提示 |
-| `pcb/外壳挡板.epcb2`（不参与制板） | 265 条 / 2 docs (CRLF) | `ok: false`（`error: 1, info: 1`） | `ok: true`（`warn: 1, info: 1`） | 旧版沿用的挡板文件第 18 行 `META` 缺 `source` 字段且为 CRLF；[`revC/README.md`](../revC/README.md) 已明确其不参与生产 |
+| `pcb/外壳挡板.epcb2`（不参与制板） | 265 条 / 2 docs (CRLF) | `ok: false`（`error: 1, info: 1`） | `ok: true`（`warn: 1, info: 1`） | 旧版沿用的挡板文件第 18 行 `META` 缺 `source` 字段且为 CRLF；[`v3.0/README.md`](../v3.0/README.md) 已明确其不参与生产 |
 
 ### 1.2 无头会话实时原理图 ERC（`eda.sch_Drc.check`）
 
 - 严格布尔门禁 `eda.sch_Drc.check(true, false, false)` 返回 `false`（因为 EDA 将 `warn` 也计入布尔不通过）。
-- 详细列表 `eda.sch_Drc.check(true, false, true)` 实测：**`0 fatalError`、`0 error`**，仅 **1 组 15 条 `warn`（规则：`ATTRMATCHCODE`）**，与封存的 [`revC/validation/schematic-erc.json`](../revC/validation/schematic-erc.json) **100% 一致**。
+- 详细列表 `eda.sch_Drc.check(true, false, true)` 实测：**`0 fatalError`、`0 error`**，仅 **1 组 15 条 `warn`（规则：`ATTRMATCHCODE`）**，与封存的 [`v3.0/validation/schematic-erc.json`](../v3.0/validation/schematic-erc.json) **100% 一致**。
 - **15 颗 `ATTRMATCHCODE` 警告位号明细**（采购与贴片严禁自动替代，需人工核对封装、极性与料号）：
   - `U17`, `U22`（`C82942` / `ME6211C33M5G-N`）
   - `U24`（`C53434` / `TXS0102DCUR`）
@@ -72,8 +72,8 @@
 | 实时原理图网表 (`sch_Netlist.getNetlist('JLCEDA')`) | 96 | 368 | 316 | 52 | 73（52 + 21） | — |
 | 实时 PCB 网表 (`pcb_Net.getNetlist('JLCEDA')`) | 96 | 368 | 316 | 52 | 73（52 + 21） | **0 差异**（368/368 完全一致） |
 | 实时 PCB 物理焊盘 (`pcb_PrimitiveComponent` 自动归属) | 94 | 358 | 307 | 51 | 73（52 + 21） | **94 位号 / 358 引脚 0 差异**（`TP1` 5 脚与 `U37` 5 脚共 10 颗自由焊盘未通过组件接口自动归属，另经 `pcb_PrimitivePad` 单独核验网络完全吻合，合计 371 焊盘） |
-| `revC/validation/RevC.356a` (IPC-D-356A) | 96 | 368（371 器件焊盘 + 205 `VIA`） | 316 | 52 | 73（52 + 21） | **0 差异**（368/368 完全一致） |
-| `revC/validation/pins.json` | 96 | 316 | 316 | 0（按约定省略） | 73（52 + 21） | **0 差异**（316/316 已连引脚完全一致） |
+| `v3.0/validation/RevC.356a` (IPC-D-356A) | 96 | 368（371 器件焊盘 + 205 `VIA`） | 316 | 52 | 73（52 + 21） | **0 差异**（368/368 完全一致） |
+| `v3.0/validation/pins.json` | 96 | 316 | 316 | 0（按约定省略） | 73（52 + 21） | **0 差异**（316/316 已连引脚完全一致） |
 
 ---
 
@@ -81,7 +81,7 @@
 
 | 位号 | 型号 / 封装 / LCSC | 逐脚核查结论 | 风险与注意事项 |
 |---|---|---|---|
-| **U5** | `STM32G431CBT6` LQFP-48 (`C529355`) | `1=VBAT(VCC)`、`5/6=OSC(接 DNP X3)`、`7=NRST(R18+C28+TP1.5)`、`8=PA0(LED10)`、`19=VSSA`、`20/21=VREF+/VDDA(VCC)`、`23/35/47=VSS`、`24/36/48=VDD(VCC)`、`33/34=PA11/PA12(USB 经 R15/R14 22Ω)`、`37/38=SWDIO/SWCLK(TP1.2/3)`、`39=PA15(LED11)`、`45=PB8-BOOT0(CAN_RX←U35.3)`、`46=PB9(CAN_TX→U35.2)`、余 27 脚 NC；配 `C56(10µF)+C49/50/57/58(4×100nF)`。 | **正常，强烧录约束**：`PB8-BOOT0` 由默认高输出 `CA-IS3721HS` 驱动，首刷必须写 **`nSWBOOT0=0, nBOOT0=1`**（见 [`revC/boot/BOOT.md`](../revC/boot/BOOT.md)），否则上电会进 ROM DFU。 |
+| **U5** | `STM32G431CBT6` LQFP-48 (`C529355`) | `1=VBAT(VCC)`、`5/6=OSC(接 DNP X3)`、`7=NRST(R18+C28+TP1.5)`、`8=PA0(LED10)`、`19=VSSA`、`20/21=VREF+/VDDA(VCC)`、`23/35/47=VSS`、`24/36/48=VDD(VCC)`、`33/34=PA11/PA12(USB 经 R15/R14 22Ω)`、`37/38=SWDIO/SWCLK(TP1.2/3)`、`39=PA15(LED11)`、`45=PB8-BOOT0(CAN_RX←U35.3)`、`46=PB9(CAN_TX→U35.2)`、余 27 脚 NC；配 `C56(10µF)+C49/50/57/58(4×100nF)`。 | **正常，强烧录约束**：`PB8-BOOT0` 由默认高输出 `CA-IS3721HS` 驱动，首刷必须写 **`nSWBOOT0=0, nBOOT0=1`**（见 [`v3.0/boot/BOOT.md`](../v3.0/boot/BOOT.md)），否则上电会进 ROM DFU。 |
 | **U8 / U35** | `CA-IS3721HS` SOIC-8 窄体 (`C428884`) | `1=VDDA, 2=VI1(A→B), 3=VO2(B→A), 4=GNDA, 5=GNDB, 6=VI2(B→A), 7=VO1(A→B), 8=VDDB`（`H` 后缀默认高输出）。`U8`：`5V/GND`↔`A5V/AGND`（UART）；`U35`：`VCC(3.3V)/GND`↔`A5V/AGND`（CAN）。 | **通道方向与供电域完全正确**（严禁混装 `v2.0.1` 的 `ADuM1201CRZ`/`3722HS`）。**优化点**：`U35.1 (VCC)` 旁缺本地 `100 nF` 去耦（最近 `C50` 距约 `15.3 mm`）。 |
 | **U37 + U39 + R55–R59** | `IB0505S-2W` (`C20608846`) + `TPS22919DCKR` (`C2149796`) | `U37`：`1=ISO_IN(+IN), 2=GND(-IN), 4=AGND(-Vo), 5=悬空孔, 6=A5V(+Vo)`；`U39`：`1/3=5V, 2=GND, 4/5=NC/QOD悬空, 6=ISO_IN`，配 `C61(4.7µF)/C59(4.7µF)/C60(10µF)`；底面 `R55–R58(4×470Ω) // R59(2.2kΩ) = 111.54 Ω`（5V 下 `44.83 mA ≥ 40 mA` 最小负载）。 | **高关注风险**：① `U37` 5 脚在规格书底视图存在但定义表未列，焊前须与供应商确认；② `U39.ON` 常接 `5V` 导致 USB 挂起超标。 |
 | **U4** | `TJA1051T/3/1J` SOIC-8 (`C38695`) | `1=TXD(B_TX), 2=GND(AGND), 3=VCC(A5V), 4=RXD(B_RX), 5=VIO(A5V), 6=CANL, 7=CANH, 8=S(R44 10k 下拉至 AGND)`；配 `C48(100nF)`、`D6(PESD1CAN)`、`SW4.1-4`+`R45(120Ω)`。 | **全部引脚正确**（`/3` 版本 `VIO` 支持 2.8–5.5 V，与 `A5V` 域一致）。 |
@@ -132,7 +132,7 @@
 | **P2** | **`U38 SL2.1A` `VDD18/VDD33` 仅 `100 nF`、无晶振且标停产** | 电源稳定性与供应链风险 | 首件实测枚举与连续压力通信；`v3.1.0` 扩至 `4.7 µF`、预留晶振或评估替代 Hub 芯片 |
 | **P2** | **`R29/R31 (1 kΩ)` 对 `Q5/Q6` 过饱和与 `CH340C_TX` `V_OL` 挤压** | `TXS0102` 低电平噪声容限偏窄 | 首件示波器实测 `TTL_TX` 低电平；`v3.1.0` 将 `R29/R31` 增至 `4.7k–10kΩ` |
 | **P2** | **`U35.1 (VCC)` 与 `U22.1 (5V)` 缺紧邻 `100 nF` 去耦** | 局部电源高频噪声 | `v3.1.0` 就近各补一颗 `100 nF` 0603 电容 |
-| **P3** | **`U5.45 (PB8-BOOT0)` 烧录选项字节强依赖** | 未设 `nSWBOOT0=0, nBOOT0=1` 会进 DFU | 严格按 [`revC/boot/BOOT.md`](../revC/boot/BOOT.md) 流程完成首刷与断电复测 |
+| **P3** | **`U5.45 (PB8-BOOT0)` 烧录选项字节强依赖** | 未设 `nSWBOOT0=0, nBOOT0=1` 会进 DFU | 严格按 [`v3.0/boot/BOOT.md`](../v3.0/boot/BOOT.md) 流程完成首刷与断电复测 |
 | **P3** | **工艺确认项与安全边界** | 贴片良率与人身安全 | 投板前与厂方确认 `J1` 槽脚锡膏外溢 `0.09742 mm²`、板边铜距 `0.25654 mm` 及 15 颗 `ATTRMATCHCODE` 器件禁自动替换；`1.09987 mm` 禁接危险高压 |
 
 ---
@@ -146,6 +146,6 @@
 | “没有发现开短路” | **确认属实** | 实时 JLCEDA 原理图、PCB 网表、物理焊盘与 `RevC.356a` **368/368 引脚、73/73 网 100% 一致**，DRC `0` 违规、飞线 `0` 条。 |
 | “假负载 `R55–R59` 约 `112 Ω / 45 mA`” | **由推测升级为确证** | 精确等效 `111.54 Ω`（5V 下 `44.83 mA`），用于满足 `IB0505S-2W` `≥ 40 mA` 最小负载。 |
 | **“隔离距离顶层 `1.27 mm`、底层 `2.25 mm`”** | **数据错误，已纠偏** | 原报告仅量测了主地铺铜间距；实际全板最小跨域铜距**顶/底层均为 `1.09987 mm`**（`CN7.7 AGND` 与 `CN7.8 TTL_RX` 之间）。 |
-| **“12 MHz 晶振 `X3` 负载电容建议改 `33 pF`”** | **结论错误，已纠偏** | `X3`、`C51`、`C52` 均在 [`revC/fab/Not_fitted.csv`](../revC/fab/Not_fitted.csv) 中标记为 **DNP 不贴装**（固件使用内部 HSI/HSI48），且钢网已去除开窗；原报告误读了旧元件库描述中的 `12MHZ 20PF`。 |
-| **“丝印层 455 个焊盘被丝印覆盖超 30%”** | **结论错误，已纠偏** | [`revC/fab/Gerber.zip`](../revC/fab/Gerber.zip) 中的 `GTO`/`GBO` 已通过 `finish_gerber.py` 注入 `%LPC*%` 负片避让区（`mask + 0.15 mm`，实测丝印距阻焊 ≥ `0.14976 mm`），**实际 0 焊盘被丝印覆盖**；原报告可能解析了未后处理导出或未识别 `%LPC*%` 负极性层。 |
+| **“12 MHz 晶振 `X3` 负载电容建议改 `33 pF`”** | **结论错误，已纠偏** | `X3`、`C51`、`C52` 均在 [`v3.0/fab/Not_fitted.csv`](../v3.0/fab/Not_fitted.csv) 中标记为 **DNP 不贴装**（固件使用内部 HSI/HSI48），且钢网已去除开窗；原报告误读了旧元件库描述中的 `12MHZ 20PF`。 |
+| **“丝印层 455 个焊盘被丝印覆盖超 30%”** | **结论错误，已纠偏** | [`v3.0/fab/Gerber.zip`](../v3.0/fab/Gerber.zip) 中的 `GTO`/`GBO` 已通过 `finish_gerber.py` 注入 `%LPC*%` 负片避让区（`mask + 0.15 mm`，实测丝印距阻焊 ≥ `0.14976 mm`），**实际 0 焊盘被丝印覆盖**；原报告可能解析了未后处理导出或未识别 `%LPC*%` 负极性层。 |
 | “未核对原理图↔PCB 网表、未查证 U5/U37/U4 手册” | **本次已全部补齐** | 额外补齐 USB 2.0 挂起 `2.5 mA` 阻断分析、`F1` 温度降额量化计算、`PB8-BOOT0` 约束、`U35/U22` 去耦及 `J1` 槽脚工艺核查。 |

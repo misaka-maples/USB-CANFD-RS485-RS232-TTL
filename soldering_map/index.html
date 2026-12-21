@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CANable-CANFD 四合一调试器 · 交互式焊接位置图</title>
+  <title>USB-CANFD-RS485-RS232-TTL 四合一调试器 · 交互式焊接位置图</title>
   <style>
     *, *::before, *::after {
       box-sizing: border-box;
@@ -1137,9 +1137,9 @@
     <header class="card header-card">
       <div class="header-top">
         <div>
-          <h1 id="pageTitle" class="title">CANable-CANFD 四合一调试器 · v3.0.0 (Rev C) 双面 1:1 交互焊接地图</h1>
+          <h1 id="pageTitle" class="title">USB-CANFD-RS485-RS232-TTL 四合一调试器 · v3.0.0 (Rev C) 双面 1:1 交互焊接地图</h1>
           <p id="pageSubtitle" class="subtitle">
-            基于 <code>revC/eda/pcb/PCB1.epcb2</code>（80 × 49.5 mm，顶面 79 必焊 + 底面 13 必焊）：支持正反面切换、引脚网络飞线与持久化打卡
+            基于 <code>v3.0/eda/pcb/PCB1.epcb2</code>（80 × 49.5 mm，顶面 79 必焊 + 底面 13 必焊）：支持正反面切换、引脚网络飞线与持久化打卡
           </p>
         </div>
         <div class="progress-area">
@@ -1884,15 +1884,15 @@
       document.getElementById('revAReworkBanner').style.display = !isDual ? 'block' : 'none';
 
       document.getElementById('pageTitle').textContent = isC
-        ? 'CANable-CANFD 四合一调试器 · v3.0.0 (Rev C) 双面 1:1 交互焊接地图'
+        ? 'USB-CANFD-RS485-RS232-TTL 四合一调试器 · v3.0.0 (Rev C) 双面 1:1 交互焊接地图'
         : (isB2
-            ? 'CANable-CANFD 四合一调试器 · v2.0.1 (Rev B.2) 双面 1:1 交互焊接地图'
-            : 'CANable-CANFD 四合一调试器 · v1.0.0 (Rev A) 历史存档 & 返修地图');
+            ? 'USB-CANFD-RS485-RS232-TTL 四合一调试器 · v2.0.1 (Rev B.2) 双面 1:1 交互焊接地图'
+            : 'USB-CANFD-RS485-RS232-TTL 四合一调试器 · v1.0.0 (Rev A) 历史存档 & 返修地图');
       document.getElementById('pageSubtitle').innerHTML = isC
-        ? '基于 <code>revC/eda/pcb/PCB1.epcb2</code>（80 × 49.5 mm，顶面 79 必焊 + 底面 13 必焊，IB0505S-2W + CA-IS3721HS 低成本版）：点击元件查看极性与放大封装图'
+        ? '基于 <code>v3.0/eda/pcb/PCB1.epcb2</code>（80 × 49.5 mm，顶面 79 必焊 + 底面 13 必焊，IB0505S-2W + CA-IS3721HS 低成本版）：点击元件查看极性与放大封装图'
         : (isB2
-            ? '基于 <code>revB/eda/pcb/PCB1.epcb2</code>（80 × 49.5 mm，顶面 77 必焊 + 底面 8 必焊，TMR 0511 稳压版）：点击元件查看极性与网络连通飞线'
-            : '基于原版 <code>pcb/PCB1.epcb2</code>（v1.0.0 单面顶层）：请对照下方红色提示完成 U8/U35、D1/D2 与 U26 上拉三处改造');
+            ? '基于 <code>v2.0/eda/pcb/PCB1.epcb2</code>（80 × 49.5 mm，顶面 77 必焊 + 底面 8 必焊，TMR 0511 稳压版）：点击元件查看极性与网络连通飞线'
+            : '基于原版 <code>v1.0/pcb/PCB1.epcb2</code>（v1.0.0 单面顶层）：请对照下方红色提示完成 U8/U35、D1/D2 与 U26 上拉三处改造');
 
       const sideCounts = isC ? { T: 79, B: 13, ALL: 92 } : { T: 77, B: 8, ALL: 85 };
       document.querySelectorAll('.side-btn').forEach(btn => {

@@ -4,6 +4,21 @@
 
 ---
 
+## [v3.2.0] - 2026-12-21
+
+### 变更（Changed）
+- **项目与仓库更名**：正式由 `CANable-CANFD-TTL-RS232-RS485` 规范更名为 **`USB-CANFD-RS485-RS232-TTL`**（同步更新文档标题、焊接地图与服务示例文件；既有 STL/STEP 文件名保持与 `v3.0/enclosure/` 字节一致）。
+- **统一规范化硬件版本目录结构**：
+  - `revC/` → **[`v3.0/`](v3.0/README.md)**（42 个封存文件零改动，`v3.0/verify.py` 与 `v3.0/boot/test_boot.py` 全过）；
+  - `revB/` → **[`v2.0/`](v2.0/README.md)**（41 个封存文件零改动，`v2.0/verify.py` 全过）；
+  - 根目录初代 `Rev A` 工程、Gerber、BOM、报价单与说明文件统一收拢至 **[`v1.0/`](v1.0/README.md)**，让仓库根目录仅保留清晰的版本目录（`v3.0/`、`v2.0/`、`v1.0/`）与公共工具/文档（`firmware/`、`enclosure/`、`soldering_map/`、`docs/`）。
+- 同步更新 `README.md`、`VERSIONS.md`、`CHANGELOG.md`、`docs/USAGE_GUIDE.md`、`docs/INSPECTION_v3.0.md`、`enclosure/README.md`、`firmware/README.md` 中的相对链接，以及 `soldering_map/index.html` 的副标题路径显示（保留全部持久化键名兼容）。
+
+### 验证（Verified）
+- 记录 `v3.0`（无晶振 `HSI` `STM32G431CBT6`）对接 `ZLG USBCANFD-100U-mini`（`60 MHz` 晶振）四档真实物理总线互通与压测通过（经典 CAN `500k`、CAN-FD `500k/2M BRS`、`500k/5M BRS`、`1M/5M BRS` 100×64B 双向突发 + 20×64B RTT 往返，合计 **`278` 帧 / `16,551 B`，`0` 丢帧、`0` 错帧、`RXE=0 / TXE=0`**）。
+
+---
+
 ## [v3.1.0] - 2026-12-21
 
 ### 新增（Added）
@@ -27,7 +42,7 @@
 - 为仓库全部 11 个历史及当前版本节点补齐 Git Annotated Tags（`v1.0.0` ~ `v3.0.2`）。
 
 ### 变更（Changed）
-- 重构根目录 [README.md](README.md)，默认以当前最新硬件基线 `v3.0.0`（`revC/`）为主视图，明确标识 `v1.0.0` 根目录 EDA/Gerber 仅为历史归档。
+- 重构根目录 [README.md](README.md)，默认以当前最新硬件基线 `v3.0.0`（`v3.0/`）为主视图，明确标识 `v1.0.0` 根目录 EDA/Gerber 仅为历史归档。
 - 规范化 [soldering_map/index.html](soldering_map/index.html) 的版本标签（`v3.0.0 / Rev C`、`v2.0.1 / Rev B.2`、`v1.0.0 / Rev A`）并将默认视图切换至最新 `v3.0.0`，同时完整保留既有持久化数据键名与兼容迁移逻辑。
 
 ---
@@ -41,13 +56,13 @@
 
 ## [v3.0.0] - 2026-12-14 (`442bc38` / PR #3 `5515fc2`)
 
-> 对应 PCB 板面丝印：**`REV C`** · 目录：`revC/`
+> 对应 PCB 板面丝印：**`REV C`** · 目录：`v3.0/`
 
 ### 变更（Changed）
 - **数字隔离器换型与重布（不兼容 `v2.x`）**：`U8`、`U35` 由 `ADuM1201CRZ` / `CA-IS3722HS` 切换为国产 **`CA-IS3721HS`（`C428884`）**，并按其反向通道定义（`2=VI1→7=VO1`，`6=VI2→3=VO2`）重新设计 PCB 走线与顶面 `3721` 丝印标识。
 - **隔离电源国产化与缓启动（不兼容 `v2.x`）**：`U37` 由 `TMR 0511` 改为励至 **`IB0505S-2W`（`C20608846`）**（`1=+ISO_IN, 2=GND, 4=AGND, 5=悬空, 6=+A5V`）；新增 **`U39`（`TPS22919DCKR`，`C2149796`）** 输入缓升开关与 `C61/C59 (4.7 µF)`；在底面恢复 5 颗 `0603` 1% 预载电阻 **`R55–R58 (470 Ω)` + `R59 (2.2 kΩ)`**（等效 `111.54 Ω`，5V 下约 `44.83 mA` 满足模块 `≥ 40 mA` 最小负载要求）。
 - **主控与通用料替换**：`U5` 升级为 `STM32G431CBT6`（128 KiB Flash，`C529355`）；`U17/U22` 采用 `ME6211C33M5G-N`（`C82942`，且 `U22` 输出电容 `C31` 增至 `4.7 µF`）；`U32/U33` 采用 `74HC1G08GW,125`（`C12500`）。
-- **生产文件与验证**：生成独立 42 文件封存包（`revC/SHA256SUMS.txt`）、`revC/placement.html` 离线定位页、优化过孔与阻焊/锡膏间距并通过 `revC/verify.py` 与 `revC/boot/test_boot.py`（14 项模拟测试）。
+- **生产文件与验证**：生成独立 42 文件封存包（`v3.0/SHA256SUMS.txt`）、`v3.0/placement.html` 离线定位页、优化过孔与阻焊/锡膏间距并通过 `v3.0/verify.py` 与 `v3.0/boot/test_boot.py`（14 项模拟测试）。
 
 ---
 
@@ -60,23 +75,23 @@
 
 ## [v2.0.1] - 2026-12-13 (`bf6a82f` / PR #2 `c18d989`)
 
-> 对应 PCB 板面丝印：**`Rev B.2` 净版** · 目录：`revB/`
+> 对应 PCB 板面丝印：**`Rev B.2` 净版** · 目录：`v2.0/`
 
 ### 修复（Fixed）
-- 移除 `Rev B.2` 顶层丝印中的旧版设计署名与日期字符，按同一版图重新生成 Gerber 顶层丝印与 `revB/SHA256SUMS.txt`（41 文件），其余铜层、钻孔及装配数据保持字节级一致。
+- 移除 `Rev B.2` 顶层丝印中的旧版设计署名与日期字符，按同一版图重新生成 Gerber 顶层丝印与 `v2.0/SHA256SUMS.txt`（41 文件），其余铜层、钻孔及装配数据保持字节级一致。
 
 ---
 
 ## [v2.0.0] - 2026-12-13 (`150aa53` / PR #1 `a25b01a`)
 
-> 对应 PCB 板面丝印：**`Rev B.2`** · 目录：`revB/`
+> 对应 PCB 板面丝印：**`Rev B.2`** · 目录：`v2.0/`
 
 ### 变更与修复（Changed & Fixed）
 - **拉大跨域绝缘间距**：重新走线 TTL 信号与 GND 回路，彻底删除 `R48–R53` 跨接焊盘，将正反两面同层跨域最小铜距提升至 **`1.09987 mm`**（`CN7.8 TTL_RX` 至 `CN7.7 AGND`）。
 - **非金属化安装孔**：四角定位孔改为 `4 × Ø3.175 mm` NPTH，配合尼龙螺钉消除金属紧固件旁路风险。
 - **稳压隔离电源**：`U37` 换用 `TRACO POWER TMR 0511`（SIP-7/8 缺 4 脚，5V/400mA 稳压）并取消预载电阻。
 - **接口防护与器件优化**：取消单向 `SMBJ`（`D1–D4`），改用双向 `PESD15VL2BT,215`（`D16` RS232）、`SM712`（`D17` RS485）与 `ESDSLC5V0T2-TP`（`D15` USB）；增加 `R54 (10 kΩ)` 上拉防止 `SP485E RO` 悬空；`U24` 规范为 `VSSOP-8 (DCU0008A)`；`0603` 电阻锡膏开口重新居中。
-- **机械与调试**：`CN7` 改为 `DB2ERC-3.5-10P-GN` 卧式弯针，`TP1` 增加第 5 脚 `NRST`，同步发布适配顶面 `SW4` 与 `TP1` 开窗的新版 3D 外壳（`revB/enclosure/`）。
+- **机械与调试**：`CN7` 改为 `DB2ERC-3.5-10P-GN` 卧式弯针，`TP1` 增加第 5 脚 `NRST`，同步发布适配顶面 `SW4` 与 `TP1` 开窗的新版 3D 外壳（`v2.0/enclosure/`）。
 
 ---
 
@@ -94,7 +109,7 @@
 > 历史代号：`Rev B`（已由 `v2.0.0` / `v2.0.1` 替代）
 
 ### 新增（Added）
-- 建立独立的第二代硬件工程目录 `revB/`、初版自动化电气/几何/启动校验框架（`verify.py`、`check_copper.py`、`check_layers.py`、`check_clearance.py`、`boot/`）。
+- 建立独立的第二代硬件工程目录 `v2.0/`、初版自动化电气/几何/启动校验框架（`verify.py`、`check_copper.py`、`check_layers.py`、`check_clearance.py`、`boot/`）。
 
 ---
 

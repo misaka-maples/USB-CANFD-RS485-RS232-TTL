@@ -1,6 +1,6 @@
-# CANable `v3.0.0 / Rev C` 无晶振版 CAN-FD 固件与上板工具包
+# USB-CANFD-RS485-RS232-TTL（`v3.0.0 / Rev C`）无晶振版 CAN-FD 固件与上板工具包
 
-本目录（`firmware/`）为 **CANable-CANFD-TTL-RS232-RS485 `v3.0.0`（PCB 丝印 `REV C`，`revC/`）** 提供无外部晶振（内部 `HSI/HSI48 + CRS`）定制固件、Linux 一键 DFU 烧录、选项字节 `BOOT0` 禁用与硬件四合一自检工具。
+本目录（`firmware/`）为 **USB-CANFD-RS485-RS232-TTL `v3.0.0`（PCB 丝印 `REV C`，`v3.0/`）** 提供无外部晶振（内部 `HSI/HSI48 + CRS`）定制固件、Linux 一键 DFU 烧录、选项字节 `BOOT0` 禁用与硬件四合一自检工具。
 
 > 上游固件基线：[`Elmue/CANable-2.5-firmware-Slcan-and-Candlelight`](https://github.com/Elmue/CANable-2.5-firmware-Slcan-and-Candlelight)（Commit `c61f1bd8384840e339d9176ef1c124ddc2dadccc`）。
 
@@ -19,7 +19,7 @@
 
 ## 二、硬件时钟与引脚参数（`CANableRevC`）
 
-由于 `v3.0.0 / Rev C` 默认不焊接外部晶振 `X3` 与 `C51/C52`（见 `revC/fab/Not_fitted.csv`），固件在 `Firmware/settings.h` 中新增 `#if defined(CANableRevC)` 目标并按无晶振方案配置：
+由于 `v3.0.0 / Rev C` 默认不焊接外部晶振 `X3` 与 `C51/C52`（见 `v3.0/fab/Not_fitted.csv`），固件在 `Firmware/settings.h` 中新增 `#if defined(CANableRevC)` 目标并按无晶振方案配置：
 
 | 参数 | 配置值 | 硬件对应关系与说明 |
 |---|---|---|
@@ -49,7 +49,7 @@
 ```bash
 (cd firmware/dist && sha256sum -c SHA256SUMS.txt)
 
-python3 -B revC/boot/check_boot.py \
+python3 -B v3.0/boot/check_boot.py \
   --image firmware/dist/canable_v3_revc_candlelight_hsi.bin \
   --sha256 079d7ef7d06c8d1a777af37a9afd8dcc2e662b499c6d7de4e32e69273e2dbbb6
 ```

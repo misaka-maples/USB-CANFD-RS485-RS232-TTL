@@ -1,13 +1,13 @@
-# CANable-CANFD-TTL-RS232-RS485 全流程使用与刷机教程
+# USB-CANFD-RS485-RS232-TTL 全流程使用与刷机教程
 
 > **适用对象**：首次拿到 `v3.0.0 / Rev C`（或已装配成品板）的工程师与开发者。本文覆盖**硬件上电前必检、纯 USB DFU 免探针一键烧录、四合一接口接线与 SocketCAN/串口实战、免拆壳固件升级、3D 外壳打印攻丝装配及常见故障排查**。
 >
 > **相关文档索引**：
 > - 版本演进与防混料规则：[`../VERSIONS.md`](../VERSIONS.md)
-> - Rev C 硬件说明与生产资料：[`../revC/README.md`](../revC/README.md)
+> - Rev C 硬件说明与生产资料：[`../v3.0/README.md`](../v3.0/README.md)
 > - Rev C 嘉立创 EDA Pro MCP 审查报告：[`INSPECTION_v3.0.md`](INSPECTION_v3.0.md)
 > - 交互式 1:1 焊接定位图：[`../soldering_map/index.html`](../soldering_map/index.html)
-> - SWD 首刷与工艺级校验说明：[`../revC/boot/BOOT.md`](../revC/boot/BOOT.md)
+> - SWD 首刷与工艺级校验说明：[`../v3.0/boot/BOOT.md`](../v3.0/boot/BOOT.md)
 > - 固件包与说明：[`../firmware/README.md`](../firmware/README.md) · 固件镜像：[`../firmware/dist/`](../firmware/dist/)（[`SHA256SUMS.txt`](../firmware/dist/SHA256SUMS.txt)）· 刷机工具：[`../firmware/tools/`](../firmware/tools/)
 > - 3D 外壳加工与装配说明：[`../enclosure/README.md`](../enclosure/README.md)
 
@@ -22,7 +22,7 @@
 | 规范版本 | PCB 丝印 | 核心差异 | 固件 / 壳体兼容性 |
 |---|---|---|---|
 | **`v3.0.0`**（主推） | `REV C` | 主控 `STM32G431CBT6`（**128 KiB Flash**）；隔离电源励至 `IB0505S-2W` + `U39 TPS22919DCKR` 缓启 + 底面预载 `R55–R59`；数字隔离 `U8/U35 = CA-IS3721HS` | 使用本教程及 [`../firmware/dist/`](../firmware/dist/) 定制固件；兼容 `Rev B.2` 同型 3D 外壳（上盖刻字 `C`） |
-| **`v2.0.1`**（备选） | `Rev B.2` | 主控 `STM32G431C8T6`（**64 KiB Flash**）；隔离电源 `TRACO TMR 0511`（无 `U39` 与底面 45 mA 预载）；数字隔离 `ADuM1201CRZ` / `CA-IS3722HS` | **严禁与 `Rev C` 混用 BOM/电源/隔离器**；`C8` 仅 64 KiB Flash，勿直接套用未核对的 `CB` 工程链接产物，详见 [`../revB/README.md`](../revB/README.md) |
+| **`v2.0.1`**（备选） | `Rev B.2` | 主控 `STM32G431C8T6`（**64 KiB Flash**）；隔离电源 `TRACO TMR 0511`（无 `U39` 与底面 45 mA 预载）；数字隔离 `ADuM1201CRZ` / `CA-IS3722HS` | **严禁与 `Rev C` 混用 BOM/电源/隔离器**；`C8` 仅 64 KiB Flash，勿直接套用未核对的 `CB` 工程链接产物，详见 [`../v2.0/README.md`](../v2.0/README.md) |
 | `v1.0.0` | `Rev A` | `B0505S-1W` 非稳压、早期布局与串口拨码 | **已废弃归档**，不兼容现版外壳与新刷机流程 |
 
 ### 1.2 单 Type-C 双通道硬件架构
@@ -144,7 +144,7 @@ ip link show can0
   sudo bash firmware/tools/flash_revc.sh slcan
   ```
   > **提示**：`slcan` 固件本身不提供 Candlelight 的 USB Option Bytes 配置指令，因此**强烈建议先刷一次 `candlelight`** 让 `disable_boot0.py` 自动写入 `nSWBOOT0=0, nBOOT0=1`，再用 `sudo python3 -B firmware/tools/enter_dfu.py` 拔插重进 DFU 后执行 `sudo bash firmware/tools/flash_revc.sh slcan`。
-- **ST-LINK 5 点 SWD 兜底方案**：若板子因意外操作（如误写保护、时钟配置损坏）导致无法枚举 USB DFU，可通过顶面 `TP1` 五点测试焊盘（自左至右：`1=VCC 3.3V 参考`, `2=SWDIO`, `3=SWCLK`, `4=GND`, `5=NRST`，支持 `connect under reset`）连接 ST-LINK 烧录并核验选项字节。完整工艺级操作与读回校验脚本见 [`../revC/boot/BOOT.md`](../revC/boot/BOOT.md)。
+- **ST-LINK 5 点 SWD 兜底方案**：若板子因意外操作（如误写保护、时钟配置损坏）导致无法枚举 USB DFU，可通过顶面 `TP1` 五点测试焊盘（自左至右：`1=VCC 3.3V 参考`, `2=SWDIO`, `3=SWCLK`, `4=GND`, `5=NRST`，支持 `connect under reset`）连接 ST-LINK 烧录并核验选项字节。完整工艺级操作与读回校验脚本见 [`../v3.0/boot/BOOT.md`](../v3.0/boot/BOOT.md)。
 
 ---
 

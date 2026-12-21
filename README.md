@@ -1,6 +1,6 @@
-# CANable-CANFD-TTL-RS232-RS485（隔离型四合一调试器）
+# USB-CANFD-RS485-RS232-TTL（隔离型四合一调试器）
 
-> **当前最新版本：`v3.1.0`**（最新硬件基线 **`HW v3.0.0` / PCB 丝印 `REV C`**，**2026-12-21 首件实机四合一全项验证通过**）
+> **当前最新版本：`v3.2.0`**（最新硬件基线 **`HW v3.0.0` / 目录 [`v3.0/`](v3.0/README.md) / PCB 丝印 `REV C`**，**2026-12-21 首件实机四合一与双机 `1M/5M` CAN-FD 全项验证通过**）
 >
 > - **新手/上板必读全流程教程（刷机、接线、CAN-FD/串口实战、装壳、排查）**：[`docs/USAGE_GUIDE.md`](docs/USAGE_GUIDE.md)
 > - **无晶振定制 CAN-FD 固件与一键烧录/自检工具包**：[`firmware/`](firmware/README.md)
@@ -9,7 +9,7 @@
 > - 最新版（`v3.0.0` / `revC`）嘉立创 EDA Pro MCP 实测与电气审查报告：[`docs/INSPECTION_v3.0.md`](docs/INSPECTION_v3.0.md)
 > - 交互式 1:1 焊接定位与多板打卡工具：[`soldering_map/index.html`](soldering_map/index.html)（支持 `v3.0.0` / `v2.0.1` / `v1.0.0` 三代切换）
 
-基于立创开源硬件平台 `aperxman` 原版设计的二次升级与工程化演进版本：单 Type-C 正反插同时使用（`SL2.1A` USB Hub 分线）、主控升级为 **STM32G431 CAN-FD**（向下兼容经典 CAN 2.0）、全隔离电源与高速数字信号隔离，集成 **CAN-FD / RS485 / RS232 / TTL** 四合一接口与工业级总线防护。
+基于立创开源硬件平台 `aperxman` 原版设计的二次升级与工程化演进版本（原仓库名 `CANable-CANFD-TTL-RS232-RS485`）：单 Type-C 正反插同时使用（`SL2.1A` USB Hub 分线）、主控升级为 **STM32G431 CAN-FD**（向下兼容经典 CAN 2.0）、全隔离电源与高速数字信号隔离，集成 **CAN-FD / RS485 / RS232 / TTL** 四合一接口与工业级总线防护。
 
 ---
 
@@ -19,13 +19,13 @@
 
 | 规范版本号 | PCB 丝印 | 目录 | 状态 | 隔离电源 `U37` | 数字隔离 `U8, U35` | 主控 `U5` | 贴装/插件件数 | 适用场景 |
 |---|---|---|---|---|---|---|---|---|
-| **`v3.0.0`** | **`REV C`** | [`revC/`](revC/README.md) | **当前最新（首件实测通过）** | 励至 `IB0505S-2W`（`C20608846`）+ `U39 TPS22919` 缓启 + `R55–R59` 预载 | **`CA-IS3721HS`**（`C428884`，**禁装 3722**） | `STM32G431CBT6`（128 KiB） | **92 件**（顶 79 + 底 13） | 国产低成本稳压方案；有 45 mA 预载（不满足 USB 挂起 `2.5 mA` 规范） |
-| **`v2.0.1`** | `Rev B.2` | [`revB/`](revB/README.md) | **备选稳压（首件验证）** | TRACO `TMR 0511`（SIP-8 缺 4 脚，**需单独采购**） | **`ADuM1201CRZ`** / `CA-IS3722HS`（**禁装 3721**） | `STM32G431C8T6`（64 KiB） | **85 件**（顶 77 + 底 8） | 需更低静态功耗（无 45 mA 固定预载）时选用 |
-| `v1.0.0` | `Rev A` | 根目录存档 | **已废弃归档** | `B0505S-1W`（非稳压） | `CA-IS3722HS` / `ADuM1201CRZ` | `STM32G431C8T6` | 早期单面为主 | **严禁新投板**，仅作历史与已焊板返修存档 |
+| **`v3.0.0`** | **`REV C`** | [`v3.0/`](v3.0/README.md) | **当前最新（首件实测通过）** | 励至 `IB0505S-2W`（`C20608846`）+ `U39 TPS22919` 缓启 + `R55–R59` 预载 | **`CA-IS3721HS`**（`C428884`，**禁装 3722**） | `STM32G431CBT6`（128 KiB） | **92 件**（顶 79 + 底 13） | 国产低成本稳压方案；有 45 mA 预载（不满足 USB 挂起 `2.5 mA` 规范） |
+| **`v2.0.1`** | `Rev B.2` | [`v2.0/`](v2.0/README.md) | **备选稳压（首件验证）** | TRACO `TMR 0511`（SIP-8 缺 4 脚，**需单独采购**） | **`ADuM1201CRZ`** / `CA-IS3722HS`（**禁装 3721**） | `STM32G431C8T6`（64 KiB） | **85 件**（顶 77 + 底 8） | 需更低静态功耗（无 45 mA 固定预载）时选用 |
+| `v1.0.0` | `Rev A` | [`v1.0/`](v1.0/README.md) | **已废弃归档** | `B0505S-1W`（非稳压） | `CA-IS3722HS` / `ADuM1201CRZ` | `STM32G431C8T6` | 早期单面为主 | **严禁新投板**，仅作历史与已焊板返修存档 |
 
 > [!WARNING]
-> **新制板与 SMT 请直接使用 [`revC/fab/`](revC/fab/)（`v3.0.0`）或 [`revB/fab/`](revB/fab/)（`v2.0.1`）！**
-> 根目录下的 `CANable-TTL-RS232-RS485.eprj3`、`sch/`、`pcb/`、`CANable_CANFD_PCB1_Gerber.zip` 及 `CANable_CANFD_BOM*` 均为 **`v1.0.0`（第一版 Rev A）历史存档**，切勿直接用于新生产。（根目录 [`enclosure/`](enclosure/README.md) 已于 `v3.1.0` 更新为 **`v3.0.0 / v2.0.1` 通用双片外壳**，历史 `v1.0.0` 外壳请从 Git 标签 `v1.1.0` 检出。）
+> **新制板与 SMT 请直接使用 [`v3.0/fab/`](v3.0/fab/)（`v3.0.0`）或 [`v2.0/fab/`](v2.0/fab/)（`v2.0.1`）！**
+> 初代 `Rev A` 工程、Gerber 与 BOM 已统一归档至 **[`v1.0/`](v1.0/README.md)**，切勿直接用于新生产。（根目录 [`enclosure/`](enclosure/README.md) 为 **`v3.0 / v2.0` 通用双片外壳**，历史 `v1.0` 外壳请从 Git 标签 `v1.1.0` 检出。）
 
 ---
 
@@ -53,26 +53,26 @@
 
 | 路径 | 所属版本 | 说明 |
 |---|---|---|
-| [`VERSIONS.md`](VERSIONS.md) / [`CHANGELOG.md`](CHANGELOG.md) | 全仓库 (`v3.1.0`) | SemVer 版本规范、历史映射表、防混料规则与完整更新日志 |
-| [`docs/USAGE_GUIDE.md`](docs/USAGE_GUIDE.md) | `v3.0.0` (`v3.1.0`) | **全流程使用与刷机教程**：上电点检、免 ST-LINK USB DFU 一键烧录、CAN-FD/TTL/RS232/RS485 接线与实战、装壳与 FAQ |
-| [`docs/INSPECTION_v3.0.md`](docs/INSPECTION_v3.0.md) | `v3.0.0` (`v3.1.0`) | 最新版嘉立创 EDA Pro MCP 实测报告、逐脚审查、电源预算、问题分级清单与首件实测更新 |
+| [`VERSIONS.md`](VERSIONS.md) / [`CHANGELOG.md`](CHANGELOG.md) | 全仓库 (`v3.2.0`) | SemVer 版本规范、历史映射表、防混料规则与完整更新日志 |
+| [`docs/USAGE_GUIDE.md`](docs/USAGE_GUIDE.md) | `v3.0.0` (`v3.2.0`) | **全流程使用与刷机教程**：上电点检、免 ST-LINK USB DFU 一键烧录、CAN-FD/TTL/RS232/RS485 接线与实战、装壳与 FAQ |
+| [`docs/INSPECTION_v3.0.md`](docs/INSPECTION_v3.0.md) | `v3.0.0` (`v3.2.0`) | 最新版嘉立创 EDA Pro MCP 实测报告、逐脚审查、电源预算、问题分级清单与首件/双机实测更新 |
 | [`firmware/`](firmware/README.md) | **`v3.0.0`** (`v3.1.0`) | **免晶振定制 CAN-FD 固件（`Candlelight` / `Slcan` `BIN/HEX`）**、一键烧录/关 `BOOT0`/自检/重进 DFU 工具、`python_lib` 与源码复现补丁 |
 | [`enclosure/`](enclosure/README.md) | **`v3.0.0 / v2.0.1`** (`v3.1.0`) | **最新双片 3D 打印外壳**（STEP/STL、装配占位体、预览图与攻丝装配说明；历史 `v1.0.0` 外壳归档于 `tag: v1.1.0`） |
-| [`revC/`](revC/README.md) | **`v3.0.0`**（最新硬件） | 独立 EDA 工程、已封存 Gerber/BOM/CPL（`fab/`）、3D 外壳（`enclosure/`）、SWD 烧录校验（`boot/`）、几何检查与 `verify.py` |
-| [`revB/`](revB/README.md) | **`v2.0.1`**（备选硬件） | 独立 EDA 工程、净版丝印 Gerber/BOM/CPL（`fab/`）、3D 外壳（`enclosure/`）、SWD 烧录校验（`boot/`）与 `verify.py` |
-| [`soldering_map/`](soldering_map/index.html) | `v3.0.2`（多代工具） | 1:1 交互式焊接位置图、1:1 放大封装引脚图、网表高亮与多板本地/局域网持久化服务（支持 `v3.0.0` / `v2.0.1` / `v1.0.0`） |
-| `CANable-TTL-RS232-RS485.eprj3`、`sch/`、`pcb/`、`CANable_CANFD_*` | `v1.0.0`（历史存档） | 初代 `Rev A` 工程与首批打样资料，仅作追溯存档，**新投板请勿使用** |
+| [`v3.0/`](v3.0/README.md) | **`v3.0.0`**（原 `revC/`） | 最新硬件独立 EDA 工程、已封存 Gerber/BOM/CPL（`fab/`）、3D 外壳（`enclosure/`）、SWD 烧录校验（`boot/`）、几何检查与 `verify.py` |
+| [`v2.0/`](v2.0/README.md) | **`v2.0.1`**（原 `revB/`） | 备选硬件独立 EDA 工程、净版丝印 Gerber/BOM/CPL（`fab/`）、3D 外壳（`enclosure/`）、SWD 烧录校验（`boot/`）与 `verify.py` |
+| [`v1.0/`](v1.0/README.md) | `v1.0.0`（历史存档） | 初代 `Rev A` 工程、Gerber、BOM 与报价单归档，仅作追溯存档，**新投板请勿使用** |
+| [`soldering_map/`](soldering_map/index.html) | `v3.2.0`（多代工具） | 1:1 交互式焊接位置图、1:1 放大封装引脚图、网表高亮与多板本地/局域网持久化服务（支持 `v3.0` / `v2.0` / `v1.0`） |
 
 ---
 
 ## 四、采购、装配与首件测试红线
 
 1. **首件验证状态**：
-   - **`v3.0.0`（`revC/`）已于 2026-12-21 完成首件焊接与实机全项测试通过**：在**未焊接外部晶振 `X3`** 条件下，`SL2.1A` USB Hub 分线、`STM32G431CBT6` 无晶振 `HSI + HSI48/CRS` 定制固件冷启动（`nSWBOOT0=0, nBOOT0=1`）、经典 CAN 2.0 与 CAN-FD `500k/2M`、`500k/5M` BRS（64B、`12 ns` 收发器延迟、`0` 错误）、`CH340C` `3.3V TTL` / 隔离 `RS232` / 隔离 `RS485` 全部验证通过。**注意**：批量“标准 USB 2.0 认证产品”仍受 [`docs/INSPECTION_v3.0.md`](docs/INSPECTION_v3.0.md) 所列设计边界（挂起电流 `> 2.5 mA`、`U20.11 T1IN` 接固定电平建议、`F1` 高温满载降额）约束。
-   - **`v2.0.1`（`revB/`）** 仍作为低静态功耗备选方案保留，目前处于**首件放行前验证阶段**。
+   - **`v3.0.0`（`v3.0/`）已于 2026-12-21 完成首件焊接与实机全项测试通过**：在**未焊接外部晶振 `X3`** 条件下，`SL2.1A` USB Hub 分线、`STM32G431CBT6` 无晶振 `HSI + HSI48/CRS` 定制固件冷启动（`nSWBOOT0=0, nBOOT0=1`）、经典 CAN 2.0 与 CAN-FD `500k/2M`、`500k/5M` BRS（64B、`12 ns` 收发器延迟、`0` 错误）、`CH340C` `3.3V TTL` / 隔离 `RS232` / 隔离 `RS485` 全部验证通过。**注意**：批量“标准 USB 2.0 认证产品”仍受 [`docs/INSPECTION_v3.0.md`](docs/INSPECTION_v3.0.md) 所列设计边界（挂起电流 `> 2.5 mA`、`U20.11 T1IN` 接固定电平建议、`F1` 高温满载降额）约束。
+   - **`v2.0.1`（`v2.0/`）** 仍作为低静态功耗备选方案保留，目前处于**首件放行前验证阶段**。
 2. **分版本关键物料核对**：
-   - **投 `v3.0.0` (`revC/`)**：`U8, U35 = CA-IS3721HS (C428884)`；`U37 = IB0505S-2W (C20608846)`（1 脚正、2 脚负、5 孔悬空）；`U5 = STM32G431CBT6 (C529355)`；底面 `R55–R58 = 470 Ω`、最左 `R59 = 2.2 kΩ` **五颗全焊**；`D13–D15` 必须用三脚 `ESDSLC5V0T2-TP (C668931)`。
-   - **投 `v2.0.1` (`revB/`)**：`U8, U35 = ADuM1201CRZ (C660261)` 或反向匹配的 `CA-IS3722HS`；`U37 = TRACO TMR 0511`（1 脚负、2 脚正，单独采购）；`U5 = STM32G431C8T6 (C730096)`；无 `U39` 与底面预载电阻。
+   - **投 `v3.0.0` (`v3.0/`)**：`U8, U35 = CA-IS3721HS (C428884)`；`U37 = IB0505S-2W (C20608846)`（1 脚正、2 脚负、5 孔悬空）；`U5 = STM32G431CBT6 (C529355)`；底面 `R55–R58 = 470 Ω`、最左 `R59 = 2.2 kΩ` **五颗全焊**；`D13–D15` 必须用三脚 `ESDSLC5V0T2-TP (C668931)`。
+   - **投 `v2.0.1` (`v2.0/`)**：`U8, U35 = ADuM1201CRZ (C660261)` 或反向匹配的 `CA-IS3722HS`；`U37 = TRACO TMR 0511`（1 脚负、2 脚正，单独采购）；`U5 = STM32G431C8T6 (C730096)`；无 `U39` 与底面预载电阻。
 3. **共通工艺与不装件**：
    - **只做贴片时**：请使用各版本 `fab/BOM-SMT.csv` 与 `fab/CPL-SMT.csv`（不含插件 `CN7` 与 `U37`）。
    - **不装件（`Not_fitted.csv`）**：`TP1`（测试焊盘）与外部晶振 `X3 / C51 / C52` 默认不装（`STM32G431` 使用内部 `HSI/HSI48`）。
@@ -109,7 +109,7 @@ sudo python3 -B firmware/tools/self_test.py --all
 ### 硬件调试焊盘与 `PB8-BOOT0` 选项字节
 - **TP1 五点 SWD 焊盘（顶面自左至右）**：`1=VCC (3.3V 参考，勿反向供电)`、`2=SWDIO (U5.37)`、`3=SWCLK (U5.38)`、`4=GND (USB 侧)`、`5=NRST (U5.7)`。
 - **引出引脚定义（`STM32G431CBT6`）**：`FDCAN1_RX = PB8-BOOT0 (AF9)`、`FDCAN1_TX = PB9 (AF9)`、`USB = PA11/PA12`、`TX/RX LED = PA0/PA15 (低有效)`。
-- **防进 DFU 死循环**：因为 `PB8` 同时作为 `BOOT0` 并由默认高电平隔离器 `CA-IS3721HS` 驱动，首刷必须写入并核验选项字节 **`nSWBOOT0 = 0`、`nBOOT0 = 1`**（即 `(FLASH_OPTR & 0x0C000000) == 0x08000000`）；本仓库 `flash_revc.sh` 已内置自动设置，SWD 兜底方法见 [`revC/boot/BOOT.md`](revC/boot/BOOT.md)。
+- **防进 DFU 死循环**：因为 `PB8` 同时作为 `BOOT0` 并由默认高电平隔离器 `CA-IS3721HS` 驱动，首刷必须写入并核验选项字节 **`nSWBOOT0 = 0`、`nBOOT0 = 1`**（即 `(FLASH_OPTR & 0x0C000000) == 0x08000000`）；本仓库 `flash_revc.sh` 已内置自动设置，SWD 兜底方法见 [`v3.0/boot/BOOT.md`](v3.0/boot/BOOT.md)。
 - **定制固件源码**：基于 [`Elmue/CANable-2.5-firmware-Slcan-and-Candlelight`](https://github.com/Elmue/CANable-2.5-firmware-Slcan-and-Candlelight) 的 `CANableRevC` 补丁与复现脚本见 [`firmware/src_overlay/`](firmware/src_overlay/)。
 
 ---
@@ -130,11 +130,11 @@ sudo python3 -B firmware/tools/self_test.py --all
 
 ```bash
 # 校验 v3.0.0 (revC) 制造包 SHA-256、BOM/CPL/IPC/Gerber 一致性与 SWD 首刷脚本
-python3 -B revC/verify.py
-python3 -B revC/boot/test_boot.py
+python3 -B v3.0/verify.py
+python3 -B v3.0/boot/test_boot.py
 
 # 校验 v2.0.1 (revB) 制造包 SHA-256 与装配一致性
-python3 -B revB/verify.py
+python3 -B v2.0/verify.py
 ```
 
 ---
