@@ -1316,14 +1316,6 @@
               <span id="connSummary" class="conn-summary mono"></span>
             </div>
             <div class="conn-controls">
-              <label class="toggle-label">
-                <input id="toggleConnLines" type="checkbox" checked />
-                <span>高亮点位</span>
-              </label>
-              <label class="toggle-label">
-                <input id="togglePowerLines" type="checkbox" />
-                <span>含电源/地点位</span>
-              </label>
               <button id="btnResetFocusNet" type="button" class="btn btn-primary" style="display: none;">查看全部引脚</button>
             </div>
           </div>
@@ -1841,7 +1833,7 @@
     let searchQuery = '';
     let showAllLabels = false;
     let currentZoom = 1;
-    let showConnLines = true;
+    let showConnLines = false;
     let showPowerLines = false;
     let focusedNet = null;
 
@@ -2139,66 +2131,8 @@
 
     function renderConnections() {
       const layer = document.getElementById('layerConnections');
-      if (!layer) return;
-      layer.innerHTML = '';
-      const drawnNets = getDrawnNetsForComponent(selectedDes);
-      if (!drawnNets.length) return;
-
-      const showPeerLabels = Boolean(focusedNet) || drawnNets.reduce((a, n) => a + n.peerPins.length, 0) <= 14;
-
-      drawnNets.forEach((n) => {
-        n.peerPins.forEach((peer) => {
-          const [pDes, pPin, pxmm, pymm] = peer;
-          const x2 = sx(pxmm), y2 = sy(pymm);
-
-          layer.appendChild(createSvgEl('circle', {
-            cx: x2, cy: y2, r: focusedNet ? 8.2 : 6.8,
-            fill: 'none', stroke: '#020617', 'stroke-width': 2.5, 'pointer-events': 'none'
-          }));
-          const dot = createSvgEl('circle', {
-            cx: x2, cy: y2, r: focusedNet ? 5.8 : 4.8,
-            fill: n.color, stroke: '#ffffff', 'stroke-width': 1.5,
-            style: pDes !== 'SWD' ? 'cursor: pointer;' : ''
-          });
-          if (pDes !== 'SWD') {
-            dot.addEventListener('click', (e) => { e.stopPropagation(); selectComponent(pDes); });
-          }
-          layer.appendChild(dot);
-
-          if (showPeerLabels) {
-            const lbl = createSvgEl('text', {
-              x: x2 + 8, y: y2 - 5, fill: n.color,
-              'font-size': 11.5, 'font-weight': '700', 'font-family': 'monospace',
-              'text-anchor': 'start',
-              stroke: '#020617', 'stroke-width': 3.2, 'paint-order': 'stroke', 'pointer-events': 'none'
-            });
-            lbl.textContent = pDes === 'SWD' ? pPin : `${pDes}.${pPin}`;
-            layer.appendChild(lbl);
-          }
-        });
-
-        n.srcPins.forEach(src => {
-          const x1 = sx(src[2]), y1 = sy(src[3]);
-          layer.appendChild(createSvgEl('circle', {
-            cx: x1, cy: y1, r: 8.5,
-            fill: 'none', stroke: n.color, 'stroke-width': 1.8, 'stroke-opacity': 0.85, 'pointer-events': 'none'
-          }));
-          layer.appendChild(createSvgEl('circle', {
-            cx: x1, cy: y1, r: 5.5,
-            fill: n.color, stroke: '#ffffff', 'stroke-width': 1.8, 'pointer-events': 'none'
-          }));
-          if (focusedNet || !n.isPower) {
-            const slbl = createSvgEl('text', {
-              x: x1 - 8, y: y1 + 4, fill: '#fef08a',
-              'font-size': 11, 'font-weight': '700', 'font-family': 'monospace',
-              'text-anchor': 'end',
-              stroke: '#020617', 'stroke-width': 3.2, 'paint-order': 'stroke', 'pointer-events': 'none'
-            });
-            slbl.textContent = `P${src[1]}`;
-            layer.appendChild(slbl);
-          }
-        });
-      });
+      if (layer) layer.innerHTML = '';
+      return;
     }
 
     function isCompOnCurrentSide(c) {
@@ -2289,22 +2223,19 @@
       }
 
       const nonMount = items.filter(c => !MOUNT_SET.has(c.d));
-      const drawnNets = getDrawnNetsForComponent(selectedDes);
-      const connectedPeers = new Set();
-      drawnNets.forEach(n => n.peerPins.forEach(p => connectedPeers.add(p[0])));
       let visibleCount = 0;
 
       nonMount.forEach(c => {
         const onSide = isCompOnCurrentSide(c);
-        const isConnectedPeer = showConnLines && (c.d === selectedDes || connectedPeers.has(c.d));
-        if (!onSide && !isConnectedPeer) return;
+        if (!onSide) return;
 
         const visible = isCompVisibleByFilter(c);
         const inGroup = !highlightedGroup || c.group === highlightedGroup;
         const focusDimmed = (currentRev === 'revA' && reworkFocusOnly && !(sets.rework && sets.rework.has(c.d)));
         if (onSide && visible) visibleCount++;
-        const dimmed = (!onSide) || focusDimmed || ((!visible || (highlightedGroup && !inGroup)) && !isConnectedPeer);
-        const isSel = c.d === selectedDes;
+        const dimmed = (!onSide) || focusDimmed || !visible || (highlightedGroup && !inGroup);
+        const isSel = c.d === selectedDes && !dimmed;
+        const isMatchHighlight = !dimmed && Boolean((highlightedGroup && inGroup) || (searchQuery && visible));
         const isSoldered = solderedSet.has(c.d);
         const isDnp = sets.dnp.has(c.d);
         const isOpt = sets.opt.has(c.d);
@@ -2564,7 +2495,7 @@
           }));
         }
 
-        if ((highlightedGroup && inGroup && !dimmed) || isSel) {
+        if (isMatchHighlight || isSel) {
           const rHalo = Math.max(c.w, c.h) * 5 + 6;
           layerOverlay.appendChild(createSvgEl('circle', {
             cx, cy, r: Math.min(rHalo, 55), fill: 'none', stroke: isSel ? '#38bdf8' : '#fbbf24',
@@ -2575,7 +2506,7 @@
         targetLayer.appendChild(g);
 
         const isMajor = c.side === 'B' || c.d.startsWith('U') || ['J1','CN7','SW4','TP1','D1','D2','D3','D4','D6','D13','D14','D15','D16','D17','Q5','Q6','Q7','LED8','LED9','LED10','LED11','F1','F2','F3','X3','R41','R42'].includes(c.d) || isDnp;
-        if ((isMajor || showAllLabels || (highlightedGroup && inGroup) || isSel) && !dimmed) {
+        if ((isMajor || showAllLabels || isMatchHighlight || isSel) && !dimmed) {
           const lx = c.d === 'CN7' ? sx(75.0) : cx;
           const ly = c.d === 'CN7' ? 60 : (c.d === 'U37' ? sy(20.6) : (c.d === 'TP1' ? sy(-15.5) : (c.d === 'SW4' ? cy - 27 : cy + 4)));
           const lbl = createSvgEl('text', {
@@ -3507,7 +3438,7 @@
       });
 
       document.getElementById('connSummary').textContent =
-        `共 ${nets.length} 条网络 · 连通 ${uniquePeers.size} 个其他元件（${totalPeerPins} 个引脚）｜信号 ${sigCount} / 电源地 ${pwrCount}（点击任意脚高亮其连接点位）`;
+        `共 ${nets.length} 条网络 · 连通 ${uniquePeers.size} 个其他元件（${totalPeerPins} 个引脚）｜信号 ${sigCount} / 电源地 ${pwrCount}（点击任意脚筛选该网络）`;
       const resetBtn = document.getElementById('btnResetFocusNet');
       if (resetBtn) resetBtn.style.display = focusedNet ? 'inline-block' : 'none';
 
@@ -3852,6 +3783,7 @@
     });
 
     document.getElementById('bomSearch').addEventListener('input', (e) => {
+      highlightedGroup = null;
       searchQuery = e.target.value.trim();
       renderBoard();
       renderBomList();
@@ -3861,16 +3793,22 @@
       showAllLabels = e.target.checked;
       renderBoard();
     });
-    document.getElementById('toggleConnLines').addEventListener('change', (e) => {
-      showConnLines = e.target.checked;
-      renderConnPanel();
-      renderBoard();
-    });
-    document.getElementById('togglePowerLines').addEventListener('change', (e) => {
-      showPowerLines = e.target.checked;
-      renderConnPanel();
-      renderBoard();
-    });
+    const toggleConnEl = document.getElementById('toggleConnLines');
+    if (toggleConnEl) {
+      toggleConnEl.addEventListener('change', (e) => {
+        showConnLines = e.target.checked;
+        renderConnPanel();
+        renderBoard();
+      });
+    }
+    const togglePowerEl = document.getElementById('togglePowerLines');
+    if (togglePowerEl) {
+      togglePowerEl.addEventListener('change', (e) => {
+        showPowerLines = e.target.checked;
+        renderConnPanel();
+        renderBoard();
+      });
+    }
     document.getElementById('btnResetFocusNet').addEventListener('click', () => {
       focusedNet = null;
       renderConnPanel();
