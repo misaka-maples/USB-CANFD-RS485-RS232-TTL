@@ -1,4 +1,4 @@
-v3.4.0 enclosure: python 3.13.13 build123d=0.14.0 trimesh=5.2.5 shapely=2.2.0 numpy=2.5.5 pillow=13.0.0
+v3.4.1 enclosure: python 3.13.13 build123d=0.14.0 trimesh=5.2.5 shapely=2.2.0 numpy=2.5.5 pillow=13.0.0
 CPL.csv: 13 top-level reserves, 22 rotations, all 13 underside centres OK
 RevC.356a: CN7, TP1, U37, SW4 (24 pad positions and nets) OK
 Gerber.zip: GKO, 4 NPTH mounts D3.175 and 5 U37 PTH D1.000 mm OK
@@ -30,11 +30,11 @@ Fastener 1 / tray + board: common volume 0.000000 mm3
 Fastener 2 / tray + board: common volume 0.000000 mm3
 Fastener 3 / tray + board: common volume 0.000000 mm3
 Fastener 4 / tray + board: common volume 0.000000 mm3
-FDM 0.40 mm structural wall audit: WALL=2.40 mm, bottom_lip_at_groove=0.90 mm, top_inner_lip_wall=1.00 mm, j1_inner_collar_depth=0.82 mm, flute_remaining_wall=1.92 mm
+FDM 0.40 mm structural wall audit: WALL=2.40 mm, bottom_lip_thickness=1.20 mm, top_inner_lip_wall=1.00 mm, j1_inner_collar_depth=0.82 mm
 FDM 0.40 mm faceplate audit (Z=14.65): groove_area=322.6 mm2, groove_loss@0.40mm=0.314%, enclosed_islands=31, min_island_width=0.500 mm, below_0.42mm=0
 FDM 0.40 mm printability audit: PASS
-Bottom: STEP valid 1 solid 20998.684 mm3; STL watertight True, 1 body 20998.162 mm3, bounds [[-2.7, -27.45, -6.6], [82.7, 27.45, 6.2]]
-Top: STEP valid 1 solid 12782.810 mm3; STL watertight True, 1 body 12782.098 mm3, bounds [[-2.7, -27.45, 1.7], [82.7, 27.45, 14.8]]
+Bottom: STEP valid 1 solid 21009.172 mm3; STL watertight True, 1 body 21008.649 mm3, bounds [[-2.7, -27.45, -6.6], [82.7, 27.45, 6.2]]
+Top: STEP valid 1 solid 12813.819 mm3; STL watertight True, 1 body 12813.105 mm3, bounds [[-2.7, -27.45, 1.7], [82.7, 27.45, 14.8]]
 Assembly STEP valid (53 solids; labels, bounds, volumes verified)
 Preview saved: /home/maple/Documents/LCEDA-Pro/projects/USB-CANFD-RS485-RS232-TTL/enclosure/preview_enclosure.png
 PASS: model-level checks only. Trial print and populated-board fit test required.

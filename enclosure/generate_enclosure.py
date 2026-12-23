@@ -3,11 +3,11 @@
 Units: mm. All coordinates are in PCB1's top view (origin at left PCB edge
 midpoint, +X toward CN7, +Y toward CN7 pin 10, Z=0 on PCB underside).
 
-Key v3.4.0 upgrades (0.40 mm FDM printability):
+Key v3.4.1 upgrades (flush flat outer walls + 0.40 mm FDM printability):
+  - Flush flat outer side walls: removed split-line shadow V-groove and side
+    grip flutes to eliminate all perimeter overhangs/drooping on FDM prints.
   - Thicker structural walls: WALL = 2.40 mm (outer body 85.4 x 54.9 x 21.4 mm),
-    LIP_T = 1.20 mm, GROOVE_DEPTH = 0.30 mm -> bottom lip tip = 0.90 mm
-    (> 2 x 0.40 mm), top inner lip wall = 1.00 mm (2.5 x 0.40 mm).
-  - Deeper side grip flutes (0.48 mm > 0.40 mm) with 1.92 mm remaining wall.
+    full-thickness LIP_T = 1.20 mm (3 x 0.40 mm), top inner lip wall = 1.00 mm.
   - Analytical FDM-native rounded-capsule stroke font (zero TrueType thin stems):
     all text strokes >= 0.50 mm, divider bars >= 0.60 mm, deboss depth 0.45 mm,
     all row/letter/island clearances designed to print cleanly on a 0.40 mm nozzle.
@@ -63,8 +63,6 @@ Z_SPLIT, LIP_H, LIP_T, LIP_CLEAR = 5.00, 1.20, 1.20, 0.20
 Z_TOP_INT, Z_TOP_EXT = PCB_T + 11.40, PCB_T + 13.20  # 13.00 / 14.80
 TOP_CHAMFER = 1.50
 BOT_CHAMFER = 1.20
-GROOVE_DEPTH = 0.30
-GROOVE_HALF_H = 0.30
 
 SEAT = Z_BOT_EXT + 2.30            # -4.30 (2.30 mm counterbore depth)
 BOSS_Z = 1.70
@@ -212,61 +210,6 @@ def _make_yz_loft(x0: float, w0: float, h0: float, r0: float,
 # Enclosure Solid Builders
 # ==============================================================================
 
-def _cut_shadow_groove(part, is_lid: bool):
-    """Subtle 0.40 mm deep x 0.80 mm tall 45-deg V-groove along the split line."""
-    in_l = OUT_L - 2 * GROOVE_DEPTH
-    in_w = OUT_W - 2 * GROOVE_DEPTH
-    in_r = max(1.0, OUT_R - GROOVE_DEPTH)
-    if is_lid:
-        # Upper half of V-groove: Z_SPLIT .. Z_SPLIT + GROOVE_HALF_H
-        outer = _make_beveled_frustum_z(
-            OUT_L + 0.4, OUT_W + 0.4, OUT_R + 0.2, Z_SPLIT - 0.02,
-            OUT_L + 0.4, OUT_W + 0.4, OUT_R + 0.2, Z_SPLIT + GROOVE_HALF_H,
-        )
-        inner = _make_beveled_frustum_z(
-            in_l, in_w, in_r, Z_SPLIT - 0.02,
-            OUT_L, OUT_W, OUT_R, Z_SPLIT + GROOVE_HALF_H,
-        )
-        return part - (outer - inner)
-    else:
-        # Lower half of V-groove: Z_SPLIT - GROOVE_HALF_H .. Z_SPLIT
-        outer = _make_beveled_frustum_z(
-            OUT_L + 0.4, OUT_W + 0.4, OUT_R + 0.2, Z_SPLIT - GROOVE_HALF_H,
-            OUT_L + 0.4, OUT_W + 0.4, OUT_R + 0.2, Z_SPLIT + 0.02,
-        )
-        inner = _make_beveled_frustum_z(
-            OUT_L, OUT_W, OUT_R, Z_SPLIT - GROOVE_HALF_H,
-            in_l, in_w, in_r, Z_SPLIT + 0.02,
-        )
-        return part - (outer - inner)
-
-
-def _cut_grip_flutes(lid):
-    """5 subtle vertical pill-shaped grip flutes on each long wall of the lid."""
-    cutters = []
-    flute_depth = 0.48
-    flute_w = 1.20
-    flute_h = 5.60
-    flute_r = 0.55
-    z_mid = 9.30  # Z = 6.50 .. 12.10, cleanly between groove and top chamfer
-    x_positions = [CX + (i - 2) * 3.20 for i in range(5)]
-    y_bot_outer = CY - OUT_W / 2.0
-    y_top_outer = CY + OUT_W / 2.0
-    for x in x_positions:
-        with BuildPart() as c_neg:
-            with BuildSketch(Plane.XZ.offset(-y_bot_outer)):
-                with Locations((x, z_mid)):
-                    RectangleRounded(flute_w, flute_h, flute_r)
-            extrude(amount=-flute_depth)
-        cutters.append(c_neg.part)
-        with BuildPart() as c_pos:
-            with BuildSketch(Plane.XZ.offset(-y_top_outer)):
-                with Locations((x, z_mid)):
-                    RectangleRounded(flute_w, flute_h, flute_r)
-            extrude(amount=flute_depth)
-        cutters.append(c_pos.part)
-    return lid - Compound(children=cutters)
-
 
 def cut_ports(part):
     """Tight stepped Type-C (J1) bezel on left wall and snug CN7 window on right wall."""
@@ -324,14 +267,12 @@ def build_bottom_tray():
     part += _make_rounded_plate(OUT_L, OUT_W, OUT_R, Z_BOT_EXT + BOT_CHAMFER, Z_SPLIT - (Z_BOT_EXT + BOT_CHAMFER))
     # Hollow interior cavity
     part -= _make_rounded_plate(CAV_L, CAV_W, CAV_R, Z_BOT_INT, Z_SPLIT - Z_BOT_INT + 0.10)
-    # Interlocking alignment lip
+    # Interlocking alignment lip (flush outer face, zero overhang)
     part += _make_ring(
         OUT_L, OUT_W, OUT_R,
         OUT_L - 2 * LIP_T, OUT_W - 2 * LIP_T, max(1.0, OUT_R - LIP_T),
         Z_SPLIT, LIP_H,
     )
-    # Subtle lower shadow V-groove along outer split seam
-    part = _cut_shadow_groove(part, is_lid=False)
     # Integral PCB support bosses + M2.5/M2.6 pan/round-head counterbores
     for x, y in MOUNT_PTS:
         part += _make_cyl(x, y, 2.90, Z_BOT_INT, -Z_BOT_INT)
@@ -349,16 +290,13 @@ def build_top_lid():
     )
     # Hollow interior cavity
     part -= _make_rounded_plate(CAV_L, CAV_W, CAV_R, Z_SPLIT - 0.10, Z_TOP_INT - Z_SPLIT + 0.10)
-    # Interlocking lip recess
+    # Interlocking lip recess (flush outer face, zero overhang)
     t = LIP_T + LIP_CLEAR
     part -= _make_ring(
         OUT_L + 0.50, OUT_W + 0.50, OUT_R + 0.25,
         OUT_L - 2 * t, OUT_W - 2 * t, OUT_R - t,
         Z_SPLIT - 0.10, LIP_H + 0.30,
     )
-    # Split-line shadow groove & grip flutes
-    part = _cut_shadow_groove(part, is_lid=True)
-    part = _cut_grip_flutes(part)
     # Stepped Type-C and tight CN7 ports
     part = cut_ports(part)
     # Integral tap bosses (right pair flattened cleanly away from CN7)
@@ -812,16 +750,14 @@ def _face_to_shapely(face):
 
 def audit_fdm_printability(top):
     """Verify minimum structural walls and 0.40 mm nozzle survivability of faceplate."""
-    lip_tip = LIP_T - GROOVE_DEPTH
+    lip_thickness = LIP_T
     lid_lip_wall = WALL - (LIP_T + LIP_CLEAR)
     j1_inner_wall = (CX - CAV_L / 2.0) - J1_STEP_X
-    flute_remain = WALL - 0.48
     walls = {
         'WALL': WALL,
-        'bottom_lip_at_groove': lip_tip,
+        'bottom_lip_thickness': lip_thickness,
         'top_inner_lip_wall': lid_lip_wall,
         'j1_inner_collar_depth': j1_inner_wall,
-        'flute_remaining_wall': flute_remain,
     }
     print('FDM 0.40 mm structural wall audit:',
           ', '.join(f'{k}={v:.2f} mm' for k, v in walls.items()))
@@ -1033,7 +969,7 @@ def preview(bot, top, parts):
 
     # Header bar
     rect((0, 0, W, 98), dark)
-    title(52, 24, 'USB-CANFD-RS485-RS232-TTL   /   v3.4.0 ENCLOSURE', 31, 'white')
+    title(52, 24, 'USB-CANFD-RS485-RS232-TTL   /   v3.4.1 ENCLOSURE', 31, 'white')
     title(1080, 34, f'CASE {OUT_L:.1f} x {OUT_W:.1f} x {Z_TOP_EXT - Z_BOT_EXT:.1f} mm  ·  0.4mm FDM READY', 20, '#BCE5DE', bold=False)
 
     # Row 1 Left: 01 Lid / outside faceplate
@@ -1043,7 +979,7 @@ def preview(bot, top, parts):
     title(54, 678, 'All strokes >= 0.50 mm · Isolation notch (AGND | TTLR) · SW4 ON toward USB', 17, teal, bold=False)
 
     # Row 1 Right: Shaded 3D Isometric Hero View (assembled)
-    title(910, 122, '02  Assembled 3D   /   Stepped Type-C · flutes · shadow groove', 20)
+    title(910, 122, '02  Assembled 3D   /   Flush flat walls · 45° chamfers · support-free', 20)
     rrect((910, 162, 1748, 668), 14, '#DFEBEC')
     iso_w, iso_h = 816, 484
     iso_img = _render_iso_shaded(
@@ -1110,7 +1046,7 @@ def main():
     cli.add_argument('--gerber', type=Path, help='Optional v3.0 Gerber ZIP for GKO and drills')
     cli.add_argument('--check-only', action='store_true', help='Validate existing export files without rewriting them')
     args = cli.parse_args()
-    print('v3.4.0 enclosure: python', sys.version.split()[0],
+    print('v3.4.1 enclosure: python', sys.version.split()[0],
           *(f'{p}={version(p)}' for p in ('build123d', 'trimesh', 'shapely', 'numpy', 'pillow')))
     if args.cpl:
         check_cpl(args.cpl)

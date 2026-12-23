@@ -4,6 +4,16 @@
 
 ---
 
+## [v3.4.1] - 2026-12-23
+
+### 修复（Fixed）
+- **移除外壳外侧悬垂凹槽，消除 FDM 打印塌陷 [`enclosure/`](enclosure/README.md)**：
+  - 移除分模线外侧阴影 V 型凹槽（`_cut_shadow_groove`）与上盖侧边防滑凹槽（`_cut_grip_flutes`），上下壳外侧壁改为 **100% 平直齐平**、零悬垂免支撑打印；
+  - 底壳止口恢复完整厚度 **`1.20 mm`**（`3 × 0.40 mm` 线宽），主壁厚保持 `2.40 mm`，外廓 `85.4 × 54.9 × 21.4 mm` 与全部 `0.50 mm` FDM 阴刻字体、端口贴合间隙、自攻螺丝孔位保持不变；
+  - 重新导出全部 `STEP`/`STL`/`Assembly`/`preview_enclosure.png` 与 `verification.txt`（14 项干涉检查 `0.000000 mm³`、FDM 审计 PASS）；`v3.0/enclosure/` 与 `v2.0/enclosure/` 封存文件零改动。
+
+---
+
 ## [v3.4.0] - 2026-12-23
 
 ### 变更（Changed）
