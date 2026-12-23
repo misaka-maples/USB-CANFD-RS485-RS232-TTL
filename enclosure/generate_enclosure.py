@@ -3,25 +3,25 @@
 Units: mm. All coordinates are in PCB1's top view (origin at left PCB edge
 midpoint, +X toward CN7, +Y toward CN7 pin 10, Z=0 on PCB underside).
 
-Key v3.3.0 upgrades:
-  - Slimmer body: 84.8 x 54.3 x 21.4 mm (2.5 mm thinner than v3.2.1).
-  - Support-free 45-deg chamfers (1.5 mm top, 1.2 mm bottom), split-line shadow
-    V-groove, and subtle vertical side-wall grip flutes on both long edges.
-  - Two-stage stepped Type-C (J1) bezel: 9.60 x 3.96 mm inner collar (0.33 mm
-    side / 0.35 mm top-bottom gap hugging the metal shell) + shallow 12.8 x 7.0 mm
-    outer plug recess (1.28 mm deep, flared entry bevel) to hide PCB voids.
-  - Tight CN7 (10P green terminal) window: 36.80 x 8.05 mm (0.40 mm side,
-    0.35 mm bottom, 0.40 mm top gap) with 0.40 mm outer chamfer.
-  - Refined pill-shaped LED, SW4, and TP1 (SWD) windows with outer entry bevels.
-  - TrueType DejaVu Sans Bold debossed (0.40 mm) faceplate with vertical pinout
-    divider and isolation barrier marker between AGND (1-7) and TTLR (8-10).
-  - Composite preview with orthographic views + shaded 3D isometric hero render.
+Key v3.4.0 upgrades (0.40 mm FDM printability):
+  - Thicker structural walls: WALL = 2.40 mm (outer body 85.4 x 54.9 x 21.4 mm),
+    LIP_T = 1.20 mm, GROOVE_DEPTH = 0.30 mm -> bottom lip tip = 0.90 mm
+    (> 2 x 0.40 mm), top inner lip wall = 1.00 mm (2.5 x 0.40 mm).
+  - Deeper side grip flutes (0.48 mm > 0.40 mm) with 1.92 mm remaining wall.
+  - Analytical FDM-native rounded-capsule stroke font (zero TrueType thin stems):
+    all text strokes >= 0.50 mm, divider bars >= 0.60 mm, deboss depth 0.45 mm,
+    all row/letter/island clearances designed to print cleanly on a 0.40 mm nozzle.
+  - Self-tapping screw friendly mount: bottom through-hole D2.90 mm (wider
+    bearing shoulder for M2.5/M2.6 pan/round heads) + 0.40 mm x 45-deg lead-in
+    chamfer on top boss D2.05 mm pilot holes (fits M2.5x12 nylon or PB2.6x12).
+  - Built-in 0.40 mm FDM printability audit slicing the debossed faceplate.
 """
 from __future__ import annotations
 
 import argparse
 import csv
 from importlib.metadata import version
+import math
 from pathlib import Path
 import re
 import sys
@@ -31,10 +31,12 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 import trimesh
 from shapely import box
+from shapely.geometry import Polygon as ShPolygon
+from shapely.ops import unary_union
 from build123d import (
     Align, BuildPart, BuildSketch, Circle, Compound, Face, FontStyle,
-    Locations, Mode, Plane, Rectangle, RectangleRounded, Text, Wire,
-    export_step, export_stl, extrude, import_step, loft,
+    Locations, Mode, Plane, Rectangle, RectangleRounded, Rot, Text, Wire,
+    export_step, export_stl, extrude, import_step, loft, section,
 )
 
 OUT_DIR = Path(__file__).resolve().parent
@@ -47,27 +49,29 @@ PCB_R = 3.81
 CX, CY = PCB_L / 2.0, 0.0  # (40.0, 0.0)
 
 CLEAR_XY = 0.30
-WALL = 2.10
+WALL = 2.40
 CAV_L = PCB_L + 2 * CLEAR_XY       # 80.60
 CAV_W = PCB_W + 2 * CLEAR_XY       # 50.10
 CAV_R = PCB_R + CLEAR_XY           # 4.11
-OUT_L = CAV_L + 2 * WALL           # 84.80 (X: -2.40 .. +82.40)
-OUT_W = CAV_W + 2 * WALL           # 54.30 (Y: -27.15 .. +27.15)
-OUT_R = CAV_R + WALL               # 6.21
+OUT_L = CAV_L + 2 * WALL           # 85.40 (X: -2.70 .. +82.70)
+OUT_W = CAV_W + 2 * WALL           # 54.90 (Y: -27.45 .. +27.45)
+OUT_R = CAV_R + WALL               # 6.51
 
 # Z = 0 on PCB underside. Slimmer 21.4 mm total height (-6.60 .. +14.80).
 Z_BOT_EXT, Z_BOT_INT = -6.60, -3.10
-Z_SPLIT, LIP_H, LIP_T, LIP_CLEAR = 5.00, 1.20, 1.00, 0.20
+Z_SPLIT, LIP_H, LIP_T, LIP_CLEAR = 5.00, 1.20, 1.20, 0.20
 Z_TOP_INT, Z_TOP_EXT = PCB_T + 11.40, PCB_T + 13.20  # 13.00 / 14.80
 TOP_CHAMFER = 1.50
 BOT_CHAMFER = 1.20
-GROOVE_DEPTH = 0.40
-GROOVE_HALF_H = 0.40
+GROOVE_DEPTH = 0.30
+GROOVE_HALF_H = 0.30
 
 SEAT = Z_BOT_EXT + 2.30            # -4.30 (2.30 mm counterbore depth)
 BOSS_Z = 1.70
 TAP_H = 8.50
-PILOT_R = 1.025                    # M2.5 x 0.45, finish-drill and tap
+PILOT_R = 1.025                    # M2.5 x 0.45 / PB2.6 self-tapping pilot
+PILOT_CHAMFER = 0.40               # 45-deg lead-in chamfer at boss mouth
+BOT_THRU_R = 1.45                  # D2.90 mm (wider shoulder for M2.5/M2.6 heads)
 HOLE_R = 3.175 / 2
 
 # Port geometry (derived directly from J1 & CN7 physical envelopes)
@@ -118,10 +122,9 @@ CN7_LABELS = [
     (+15.75, "GND"),
 ]
 
-# Debossed faceplate styling
-DEBOSS_DEPTH = 0.40
-FONT_NAME = "DejaVu Sans"
-FONT_STYLE = FontStyle.BOLD
+# Debossed faceplate styling (FDM-native >= 0.50 mm rounded-capsule strokes)
+DEBOSS_DEPTH = 0.45
+MIN_GROOVE_STROKE = 0.50
 
 
 # ==============================================================================
@@ -241,7 +244,7 @@ def _cut_shadow_groove(part, is_lid: bool):
 def _cut_grip_flutes(lid):
     """5 subtle vertical pill-shaped grip flutes on each long wall of the lid."""
     cutters = []
-    flute_depth = 0.38
+    flute_depth = 0.48
     flute_w = 1.20
     flute_h = 5.60
     flute_r = 0.55
@@ -329,10 +332,10 @@ def build_bottom_tray():
     )
     # Subtle lower shadow V-groove along outer split seam
     part = _cut_shadow_groove(part, is_lid=False)
-    # Integral PCB support bosses + M2.5 pan-head counterbores
+    # Integral PCB support bosses + M2.5/M2.6 pan/round-head counterbores
     for x, y in MOUNT_PTS:
         part += _make_cyl(x, y, 2.90, Z_BOT_INT, -Z_BOT_INT)
-        part -= _make_cyl(x, y, 1.55, Z_BOT_EXT - 0.10, -Z_BOT_EXT + 0.20)
+        part -= _make_cyl(x, y, BOT_THRU_R, Z_BOT_EXT - 0.10, -Z_BOT_EXT + 0.20)
         part -= _make_cyl(x, y, 2.85, Z_BOT_EXT - 0.10, SEAT - Z_BOT_EXT + 0.10)
     return cut_ports(part)
 
@@ -364,6 +367,16 @@ def build_top_lid():
         boss = _make_cyl(x, y, 2.65, BOSS_Z, Z_TOP_INT - BOSS_Z + 0.10)
         part += boss - relief if x > 40 else boss
         part -= _make_cyl(x, y, PILOT_R, BOSS_Z - 0.10, TAP_H + 0.10)
+        # 0.40 mm x 45-deg lead-in chamfer at boss mouth for easier self-tapping entry
+        with BuildPart() as lead_in:
+            with BuildSketch(Plane.XY.offset(BOSS_Z - 0.05)):
+                with Locations((x, y)):
+                    Circle(PILOT_R + PILOT_CHAMFER + 0.05)
+            with BuildSketch(Plane.XY.offset(BOSS_Z + PILOT_CHAMFER)):
+                with Locations((x, y)):
+                    Circle(PILOT_R)
+            loft()
+        part -= lead_in.part
     # Refined top windows + crisp 0.40 mm outer bevel
     bev = 0.40
     for cx, cy, w, h, r in [SW_WIN, TP_WIN, *LED_WINDOWS]:
@@ -381,51 +394,154 @@ def build_top_lid():
 
 
 # ==============================================================================
-# TrueType Faceplate Engraving (0.40 mm Deboss)
+# Analytical FDM-Native Rounded-Capsule Faceplate Engraving (0.45 mm Deboss)
 # ==============================================================================
 
-def _faceplate_items():
-    """Return list of (kind, payload, bbox) for clash checks and deboss cutting.
+# Normalized centerline polylines in [0, 1] x [0, 1].
+# Wide open counters ensure >= 0.50 mm solid plastic islands on 0.40 mm nozzles.
+FDM_GLYPHS = {
+    '0': [[(0.16, 0.0), (0.84, 0.0), (1.0, 0.18), (1.0, 0.82), (0.84, 1.0), (0.16, 1.0), (0.0, 0.82), (0.0, 0.18), (0.16, 0.0)]],
+    '1': [[(0.24, 0.80), (0.55, 1.0), (0.55, 0.0)], [(0.20, 0.0), (0.90, 0.0)]],
+    '2': [[(0.02, 0.82), (0.18, 1.0), (0.82, 1.0), (1.0, 0.82), (1.0, 0.62), (0.82, 0.50), (0.18, 0.50), (0.0, 0.38), (0.0, 0.0), (1.0, 0.0)]],
+    '3': [[(0.02, 1.0), (0.82, 1.0), (1.0, 0.84), (1.0, 0.62), (0.82, 0.50), (0.26, 0.50)], [(0.82, 0.50), (1.0, 0.38), (1.0, 0.16), (0.82, 0.0), (0.02, 0.0)]],
+    '4': [[(0.04, 1.0), (0.04, 0.44), (1.0, 0.44)], [(0.80, 1.0), (0.80, 0.0)]],
+    '5': [[(0.98, 1.0), (0.0, 1.0), (0.0, 0.50), (0.82, 0.50), (1.0, 0.38), (1.0, 0.16), (0.82, 0.0), (0.02, 0.0)]],
+    '8': [[(0.18, 0.50), (0.0, 0.62), (0.0, 0.84), (0.18, 1.0), (0.82, 1.0), (1.0, 0.84), (1.0, 0.62), (0.82, 0.50), (0.18, 0.50), (0.0, 0.38), (0.0, 0.16), (0.18, 0.0), (0.82, 0.0), (1.0, 0.16), (1.0, 0.38), (0.82, 0.50)]],
+    'A': [[(0.0, 0.0), (0.0, 0.74), (0.22, 1.0), (0.78, 1.0), (1.0, 0.74), (1.0, 0.0)], [(0.0, 0.40), (1.0, 0.40)]],
+    'B': [[(0.0, 0.0), (0.0, 1.0), (0.78, 1.0), (0.96, 0.84), (0.96, 0.62), (0.78, 0.50), (0.0, 0.50)], [(0.78, 0.50), (1.0, 0.38), (1.0, 0.16), (0.82, 0.0), (0.0, 0.0)]],
+    'C': [[(0.98, 0.84), (0.82, 1.0), (0.18, 1.0), (0.0, 0.82), (0.0, 0.18), (0.18, 0.0), (0.82, 0.0), (0.98, 0.16)]],
+    'D': [[(0.0, 0.0), (0.0, 1.0), (0.72, 1.0), (1.0, 0.74), (1.0, 0.26), (0.72, 0.0), (0.0, 0.0)]],
+    'F': [[(0.0, 0.0), (0.0, 1.0), (1.0, 1.0)], [(0.0, 0.50), (0.80, 0.50)]],
+    'G': [[(0.98, 0.84), (0.82, 1.0), (0.18, 1.0), (0.0, 0.82), (0.0, 0.18), (0.18, 0.0), (0.84, 0.0), (1.0, 0.16), (1.0, 0.46), (0.54, 0.46)]],
+    'H': [[(0.0, 0.0), (0.0, 1.0)], [(1.0, 0.0), (1.0, 1.0)], [(0.0, 0.50), (1.0, 0.50)]],
+    'L': [[(0.0, 1.0), (0.0, 0.0), (1.0, 0.0)]],
+    'N': [[(0.0, 0.0), (0.0, 1.0)], [(0.0, 1.0), (1.0, 0.0)], [(1.0, 0.0), (1.0, 1.0)]],
+    'O': [[(0.18, 0.0), (0.82, 0.0), (1.0, 0.18), (1.0, 0.82), (0.82, 1.0), (0.18, 1.0), (0.0, 0.82), (0.0, 0.18), (0.18, 0.0)]],
+    'R': [[(0.0, 0.0), (0.0, 1.0), (0.80, 1.0), (1.0, 0.82), (1.0, 0.62), (0.80, 0.48), (0.0, 0.48)], [(0.62, 0.48), (1.0, 0.0)]],
+    'S': [[(0.98, 1.0), (0.18, 1.0), (0.0, 0.84), (0.0, 0.62), (0.18, 0.50), (0.82, 0.50), (1.0, 0.38), (1.0, 0.16), (0.82, 0.0), (0.02, 0.0)]],
+    'T': [[(0.0, 1.0), (1.0, 1.0)], [(0.50, 1.0), (0.50, 0.0)]],
+    'U': [[(0.0, 1.0), (0.0, 0.18), (0.18, 0.0), (0.82, 0.0), (1.0, 0.18), (1.0, 1.0)]],
+    'V': [[(0.0, 1.0), (0.44, 0.0), (0.56, 0.0), (1.0, 1.0)]],
+    'W': [[(0.0, 1.0), (0.16, 0.0), (0.50, 0.56), (0.84, 0.0), (1.0, 1.0)]],
+    '-': [[(0.10, 0.50), (0.90, 0.50)]],
+    '.': [[(0.49, 0.0), (0.51, 0.0)]],
+    '/': [[(0.18, 0.0), (0.82, 1.0)]],
+    '<': [[(0.86, 0.94), (0.14, 0.50), (0.86, 0.06)]],
+}
 
-    kind='text': (text, x, y, font_size, align_x)
+FDM_CHAR_SCALE_X = {
+    '.': 0.30,
+    '-': 0.72,
+    '/': 0.62,
+    '<': 0.75,
+    ' ': 0.50,
+    '1': 0.78,
+}
+
+
+def _glyph_advance(ch: str, char_w: float, stroke: float) -> float:
+    scale = FDM_CHAR_SCALE_X.get(ch, 1.0)
+    if ch == '.':
+        return stroke
+    return (char_w - stroke) * scale + stroke
+
+
+def _text_width(txt: str, char_w: float, stroke: float, gap: float) -> float:
+    if not txt:
+        return 0.0
+    return sum(_glyph_advance(ch, char_w, stroke) for ch in txt) + gap * (len(txt) - 1)
+
+
+def _build_fdm_text_parts(txt: str, x: float, y: float, h_tot: float, char_w: float,
+                          stroke: float, gap: float, align_x: Align, z0: float, cut_h: float):
+    """Build analytical rounded-capsule extrusion solids and 2D bounding box for a string."""
+    assert stroke >= MIN_GROOVE_STROKE, (txt, stroke)
+    tot_w = _text_width(txt, char_w, stroke, gap)
+    if align_x == Align.MIN:
+        x_start = x
+    elif align_x == Align.MAX:
+        x_start = x - tot_w
+    else:
+        x_start = x - tot_w / 2.0
+
+    hc = h_tot - stroke
+    yc = y - hc / 2.0
+    rad = stroke * 0.499  # avoid degenerate coincident seam in OCC
+
+    segs = []
+    cx_cur = x_start
+    for ch in txt:
+        adv = _glyph_advance(ch, char_w, stroke)
+        if ch != ' ':
+            if ch == '.':
+                wc = 0.0
+                x0_ch = cx_cur + stroke / 2.0
+            else:
+                wc = adv - stroke
+                x0_ch = cx_cur + stroke / 2.0
+            for poly in FDM_GLYPHS[ch]:
+                for (ux0, uy0), (ux1, uy1) in zip(poly, poly[1:]):
+                    p0x = x0_ch + ux0 * wc
+                    p0y = yc + uy0 * hc
+                    p1x = x0_ch + ux1 * wc
+                    p1y = yc + uy1 * hc
+                    dx, dy = p1x - p0x, p1y - p0y
+                    slen = math.hypot(dx, dy)
+                    mx, my = (p0x + p1x) / 2.0, (p0y + p1y) / 2.0
+                    ang = math.degrees(math.atan2(dy, dx)) if slen > 1e-6 else 0.0
+                    with BuildPart() as cp:
+                        with BuildSketch(Plane.XY.offset(z0)):
+                            with Locations((mx, my)):
+                                with Locations((0, 0)):
+                                    RectangleRounded(slen + stroke, stroke, rad, rotation=ang)
+                        extrude(amount=cut_h)
+                    segs.append(cp.part)
+        cx_cur += adv + gap
+
+    bbox = box(x_start, y - h_tot / 2.0, x_start + tot_w, y + h_tot / 2.0)
+    return segs, bbox
+
+
+def _faceplate_items():
+    """Return list of (kind, spec) for clash checks and deboss cutting.
+
+    kind='text': (text, x, y, h_tot, char_w, stroke, gap, align_x)
     kind='line': (x_center, y_center, width, height, radius)
     """
     items = [
-        # Brand block (left-center, clean hierarchy)
-        ('text', ('USB-CANFD', 11.2, 6.9, 3.65, Align.MIN)),
-        ('text', ('v3.0', 40.6, 6.9, 2.25, Align.MIN)),
-        ('line', (29.4, 4.05, 36.4, 0.48, 0.20)),
-        ('text', ('RS485 · RS232 · TTL', 11.2, 0.85, 2.35, Align.MIN)),
+        # Brand block (left-center, clean hierarchy, all strokes >= 0.50 mm)
+        ('text', ('USB-CANFD', 11.2, 6.80, 4.20, 2.55, 0.70, 0.72, Align.MIN)),
+        ('text', ('V3.0', 40.9, 6.80, 2.60, 1.85, 0.50, 0.60, Align.MIN)),
+        ('line', (30.5, 3.25, 38.6, 0.60, 0.28)),
+        ('text', ('RS485/232/TTL', 11.2, -0.35, 2.55, 1.72, 0.50, 0.55, Align.MIN)),
 
-        # Functional indicators
-        ('text', ('UART', 6.0, 13.462, 2.30, Align.MIN)),
-        ('text', ('CAN', 6.0, -13.462, 2.30, Align.MIN)),
-        ('text', ('SWD', 15.1, -22.85, 2.15, Align.CENTER)),
-        ('text', ('R', 21.59, -22.85, 2.15, Align.CENTER)),
+        # Functional indicators next to LED windows
+        ('text', ('UART', 6.2, 13.462, 2.55, 1.85, 0.50, 0.58, Align.MIN)),
+        ('text', ('CAN', 6.2, -13.462, 2.55, 1.85, 0.50, 0.58, Align.MIN)),
+        ('text', ('SWD', 15.1, -23.35, 2.50, 1.80, 0.50, 0.58, Align.CENTER)),
+        ('text', ('R', 21.59, -23.35, 2.50, 1.80, 0.50, 0.58, Align.CENTER)),
 
         # SW4 termination block
-        ('text', ('SW4', SW_X, SW_Y + 4.90, 2.15, Align.CENTER)),
-        ('text', ('2  485', 58.95, SW_Y + 2.85, 2.00, Align.MAX)),
-        ('text', ('◀ ON', 58.95, SW_Y, 2.00, Align.MAX)),
-        ('text', ('1  CAN', 58.95, SW_Y - 2.85, 2.00, Align.MAX)),
+        ('text', ('SW4', SW_X, SW_Y + 5.20, 2.50, 1.75, 0.50, 0.55, Align.CENTER)),
+        ('text', ('2 485', 58.6, SW_Y + 3.45, 2.50, 1.75, 0.50, 0.55, Align.MAX)),
+        ('text', ('< ON', 58.6, SW_Y, 2.50, 1.75, 0.50, 0.55, Align.MAX)),
+        ('text', ('1 CAN', 58.6, SW_Y - 3.45, 2.50, 1.75, 0.50, 0.55, Align.MAX)),
 
-        # Vertical divider separating faceplate from CN7 pinout table
-        ('line', (69.35, 0.0, 0.42, 34.4, 0.18)),
-
-        # Isolation boundary marker between AGND (pin 7, +5.25) and TTLR (pin 8, +8.75)
-        ('line', (74.85, 7.00, 9.6, 0.42, 0.18)),
+        # Split vertical divider & isolation barrier marker between AGND (1-7) and TTLR (8-10)
+        # Avoids squeezing any thin plastic strip between AGND (+5.25) and TTLR (+8.75).
+        ('line', (69.35, -5.60, 0.60, 22.80, 0.28)),   # Y = -17.0 .. +5.80 (isolated 1-7)
+        ('line', (69.35, 12.60, 0.60, 8.80, 0.28)),    # Y = +8.20 .. +17.00 (non-isolated 8-10)
+        ('line', (67.925, 7.00, 3.45, 0.60, 0.28)),    # X = 66.20 .. 69.65 (barrier notch)
     ]
-    # CN7 right-aligned pinout labels + alignment ticks
+    # CN7 right-aligned pinout labels (4-char max width = 9.05 mm -> X=70.65..79.70)
     for y, txt in CN7_LABELS:
-        items.append(('text', (txt, 78.20, y, 2.12, Align.MAX)))
-        items.append(('line', (79.45, y, 1.30, 0.44, 0.18)))
+        items.append(('text', (txt, 79.70, y, 2.55, 1.85, 0.50, 0.55, Align.MAX)))
     return items
 
 
 def engrave(lid):
-    avoid = [box(x - w / 2, y - h / 2, x + w / 2, y + h / 2)
+    avoid = [box(x - w / 2 - 0.40, y - h / 2 - 0.40, x + w / 2 + 0.40, y + h / 2 + 0.40)
              for x, y, w, h, _ in [SW_WIN, TP_WIN, *LED_WINDOWS]]
-    # Add outer bevel clearance check against flat top region
     flat_x0, flat_x1 = CX - OUT_L / 2 + TOP_CHAMFER, CX + OUT_L / 2 - TOP_CHAMFER
     flat_y0, flat_y1 = CY - OUT_W / 2 + TOP_CHAMFER, CY + OUT_W / 2 - TOP_CHAMFER
 
@@ -436,29 +552,18 @@ def engrave(lid):
 
     for kind, spec in _faceplate_items():
         if kind == 'text':
-            txt, x, y, fs, ax = spec
-            with BuildSketch(Plane.XY.offset(z0)) as sk:
-                with Locations((x, y)):
-                    Text(txt, font_size=fs, font=FONT_NAME, font_style=FONT_STYLE,
-                         align=(ax, Align.CENTER))
-            bb = sk.sketch.bounding_box()
-            b2d = box(bb.min.X, bb.min.Y, bb.max.X, bb.max.Y)
+            txt, x, y, h_tot, char_w, stroke, gap, ax = spec
+            segs, b2d = _build_fdm_text_parts(txt, x, y, h_tot, char_w, stroke, gap, ax, z0, cut_h)
             text_boxes.append((txt, b2d))
-            assert bb.min.X > flat_x0 + 0.5 and bb.max.X < flat_x1 - 0.5, (txt, bb)
-            assert bb.min.Y > flat_y0 + 0.5 and bb.max.Y < flat_y1 - 0.5, (txt, bb)
-            with BuildPart() as cp:
-                with BuildSketch(Plane.XY.offset(z0)):
-                    with Locations((x, y)):
-                        Text(txt, font_size=fs, font=FONT_NAME, font_style=FONT_STYLE,
-                             align=(ax, Align.CENTER))
-                extrude(amount=cut_h)
-            cutters.append(cp.part)
+            assert b2d.bounds[0] > flat_x0 + 0.5 and b2d.bounds[2] < flat_x1 - 0.5, (txt, b2d.bounds, flat_x0, flat_x1)
+            assert b2d.bounds[1] > flat_y0 + 0.5 and b2d.bounds[3] < flat_y1 - 0.5, (txt, b2d.bounds, flat_y0, flat_y1)
+            cutters.extend(segs)
         else:
             cx, cy, w, h, r = spec
             b2d = box(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2)
             text_boxes.append((f"line@{cx:.1f},{cy:.1f}", b2d))
-            assert b2d.bounds[0] > flat_x0 + 0.3 and b2d.bounds[2] < flat_x1 - 0.3, spec
-            assert b2d.bounds[1] > flat_y0 + 0.3 and b2d.bounds[3] < flat_y1 - 0.3, spec
+            assert b2d.bounds[0] > flat_x0 + 0.5 and b2d.bounds[2] < flat_x1 - 0.5, spec
+            assert b2d.bounds[1] > flat_y0 + 0.5 and b2d.bounds[3] < flat_y1 - 0.5, spec
             cutters.append(_make_rounded_box(cx, cy, w, h, r, z0, cut_h))
 
     d_win = min(b.distance(a) for _, b in text_boxes for a in avoid)
@@ -467,14 +572,15 @@ def engrave(lid):
         for i, (_, b1) in enumerate(text_boxes)
         for _, b2 in text_boxes[:i]
     )
-    print(f'Faceplate bbox clearances: window {d_win:.3f}, other element {d_pair_min:.3f} mm')
-    assert d_win > 0.70, f'Label too close to window: {d_win:.3f}'
-    assert d_pair_min > 0.45, f'Labels too close: {d_pair_min:.3f}'
+    print(f'Faceplate bbox clearances: window_bevel {d_win:.3f}, other element {d_pair_min:.3f} mm')
+    assert d_win > 0.70, f'Label too close to window bevel: {d_win:.3f}'
+    assert d_pair_min > 0.50, f'Labels too close: {d_pair_min:.3f}'
 
     result = lid - Compound(children=cutters)
     removed = lid.volume - result.volume
-    assert removed > 15.0 and result.is_valid and len(result.solids()) == 1
-    print(f'TrueType Deboss ({FONT_NAME} Bold, {DEBOSS_DEPTH:.2f} mm deep): {len(text_boxes)} elements, {removed:.3f} mm3 removed')
+    assert removed > 25.0 and result.is_valid and len(result.solids()) == 1
+    print(f'FDM-Native Deboss (>= {MIN_GROOVE_STROKE:.2f} mm strokes, {DEBOSS_DEPTH:.2f} mm deep): '
+          f'{len(text_boxes)} elements, {len(cutters)} capsule segments, {removed:.3f} mm3 removed')
     return result
 
 
@@ -646,7 +752,7 @@ def verify_geometry(bot, top, parts):
     no_clash('Lid / CN7 ascent', top, _make_rounded_box(78.4, 0, 9.20, 36.0, 0.05, -3.0, 3.0 + PCB_T + 7.30))
     # Updated gauges matching stepped USB-C capsule plug bay and external CN7 mating plug
     usb_gauge = _make_yz_capsule(-4.0, -1.14, 0.0, J1_Z_MID, 12.40, 6.60, 3.00)
-    cn7_gauge = _make_rounded_box((82.6 + 85.0) / 2, 0, 2.40, 37.20, 0.05, 0.90, 9.20)
+    cn7_gauge = _make_rounded_box((82.9 + 85.3) / 2, 0, 2.40, 37.20, 0.05, 0.90, 9.20)
     for ref, gauge in [('USB plug', usb_gauge), ('CN7 plug', cn7_gauge)]:
         for part in (bot, top):
             no_clash(f'{ref} / {part.label}', part, gauge)
@@ -682,14 +788,88 @@ def verify_geometry(bot, top, parts):
     print(f'Tray / {len(BOTTOM)} underside SMDs min {smd:.3f} mm; trimmed lead gap {-Z_BOT_INT - 2.5:.2f} mm')
     assert smd > 1.35
 
-    # M2.5 x 12 nylon fastener engagement
+    # M2.5 x 12 nylon / PB2.6 x 12 self-tapping fastener engagement
     engagement = SEAT + 12.0 - BOSS_Z
     assert 5.0 < engagement < TAP_H - 1.5
-    print(f'M2.5x12: thread engagement {engagement:.2f} mm, remaining bore {TAP_H - engagement:.2f} mm')
+    print(f'M2.5x12 / PB2.6x12: thread engagement {engagement:.2f} mm, remaining bore {TAP_H - engagement:.2f} mm')
     for n, (x, y) in enumerate(MOUNT_PTS, 1):
-        gauge = _make_cyl(x, y, 2.50, SEAT - 2.1, 2.1) + _make_cyl(x, y, 1.25, SEAT, -SEAT + PCB_T)
+        gauge = _make_cyl(x, y, 2.50, SEAT - 2.1, 2.1) + _make_cyl(x, y, 1.35, SEAT, -SEAT + PCB_T)
         no_clash(f'Fastener {n} / tray + board', gauge,
                  Compound(children=[bot, parts['PCB']]))
+
+
+def _face_to_shapely(face):
+    def wire_pts(w):
+        pts = []
+        for e in w.edges():
+            steps = max(4, min(32, int(e.length / 0.15)))
+            for k in range(steps):
+                p = e.position_at(k / steps)
+                pts.append((p.X, p.Y))
+        return pts
+    return ShPolygon(wire_pts(face.outer_wire()), [wire_pts(w) for w in face.inner_wires()]).buffer(0)
+
+
+def audit_fdm_printability(top):
+    """Verify minimum structural walls and 0.40 mm nozzle survivability of faceplate."""
+    lip_tip = LIP_T - GROOVE_DEPTH
+    lid_lip_wall = WALL - (LIP_T + LIP_CLEAR)
+    j1_inner_wall = (CX - CAV_L / 2.0) - J1_STEP_X
+    flute_remain = WALL - 0.48
+    walls = {
+        'WALL': WALL,
+        'bottom_lip_at_groove': lip_tip,
+        'top_inner_lip_wall': lid_lip_wall,
+        'j1_inner_collar_depth': j1_inner_wall,
+        'flute_remaining_wall': flute_remain,
+    }
+    print('FDM 0.40 mm structural wall audit:',
+          ', '.join(f'{k}={v:.2f} mm' for k, v in walls.items()))
+    for k, v in walls.items():
+        assert v >= 0.80, f'Wall {k} too thin for 0.40 mm nozzle: {v:.2f} mm'
+
+    # Slice debossed top faceplate at Z = Z_TOP_EXT - 0.15, excluding outer 45-deg
+    # chamfer ring and window bevels so only engraved text/lines are evaluated.
+    sec_top = section(top, Plane.XY.offset(Z_TOP_EXT - 0.15))
+    solid_u = unary_union([_face_to_shapely(f) for f in sec_top.faces()])
+    flat_box = box(
+        CX - OUT_L / 2.0 + TOP_CHAMFER + 0.30,
+        CY - OUT_W / 2.0 + TOP_CHAMFER + 0.30,
+        CX + OUT_L / 2.0 - TOP_CHAMFER - 0.30,
+        CY + OUT_W / 2.0 - TOP_CHAMFER - 0.30,
+    )
+    win_boxes = unary_union([
+        box(x - w / 2.0 - 0.50, y - h / 2.0 - 0.50, x + w / 2.0 + 0.50, y + h / 2.0 + 0.50)
+        for x, y, w, h, _ in [SW_WIN, TP_WIN, *LED_WINDOWS]
+    ])
+    grooves_u = flat_box.difference(solid_u).difference(win_boxes).buffer(0)
+
+    groove_lost = grooves_u.difference(grooves_u.buffer(-0.20).buffer(+0.20)).area
+    groove_loss_pct = 100.0 * groove_lost / max(grooves_u.area, 1e-9)
+
+    # Check every enclosed solid island (counters inside A/B/D/O/R/0/4/8, etc.)
+    solid_parts = [p for p in (list(solid_u.geoms) if hasattr(solid_u, 'geoms') else [solid_u]) if p.area > 0.05]
+    islands = sorted(solid_parts, key=lambda p: p.area)[:-1]
+    min_island_w = 99.0
+    below_042 = 0
+    for isl in islands:
+        lo, hi = 0.0, 2.0
+        for _ in range(18):
+            mid = (lo + hi) / 2.0
+            if isl.buffer(-mid).area > 1e-5:
+                lo = mid
+            else:
+                hi = mid
+        min_island_w = min(min_island_w, 2.0 * lo)
+        if 2.0 * lo < 0.42:
+            below_042 += 1
+
+    print(f'FDM 0.40 mm faceplate audit (Z={Z_TOP_EXT - 0.15:.2f}): '
+          f'groove_area={grooves_u.area:.1f} mm2, groove_loss@0.40mm={groove_loss_pct:.3f}%, '
+          f'enclosed_islands={len(islands)}, min_island_width={min_island_w:.3f} mm, below_0.42mm={below_042}')
+    assert groove_loss_pct < 2.0, f'Groove strokes too thin for 0.40 mm nozzle: {groove_loss_pct:.2f}%'
+    assert below_042 == 0 and min_island_w >= 0.45, f'Solid counter island too thin: min={min_island_w:.3f} mm, count={below_042}'
+    print('FDM 0.40 mm printability audit: PASS')
 
 
 def emit(part, key):
@@ -853,14 +1033,14 @@ def preview(bot, top, parts):
 
     # Header bar
     rect((0, 0, W, 98), dark)
-    title(52, 24, 'USB-CANFD-RS485-RS232-TTL   /   v3.3.0 ENCLOSURE', 31, 'white')
-    title(1080, 34, f'CASE {OUT_L:.1f} x {OUT_W:.1f} x {Z_TOP_EXT - Z_BOT_EXT:.1f} mm  ·  SLIM CHAMFERED', 20, '#BCE5DE', bold=False)
+    title(52, 24, 'USB-CANFD-RS485-RS232-TTL   /   v3.4.0 ENCLOSURE', 31, 'white')
+    title(1080, 34, f'CASE {OUT_L:.1f} x {OUT_W:.1f} x {Z_TOP_EXT - Z_BOT_EXT:.1f} mm  ·  0.4mm FDM READY', 20, '#BCE5DE', bold=False)
 
     # Row 1 Left: 01 Lid / outside faceplate
-    title(52, 122, '01  Top Faceplate   /   0.40 mm DejaVu Bold deboss + 1.5 mm chamfer', 20)
+    title(52, 122, '01  Top Faceplate   /   0.50 mm FDM-native capsule font (0.45 mm deboss)', 20)
     rrect((52, 162, 868, 668), 14, '#DCE9EB')
-    plane(top, dark, 92, 415, 8.70, limit=Z_TOP_EXT - DEBOSS_DEPTH - 0.15, deboss=True)
-    title(54, 678, 'Tight pills · Isolation line (AGND | TTLR) · SW4 ON toward USB · R = NRST', 17, teal, bold=False)
+    plane(top, dark, 92, 415, 8.65, limit=Z_TOP_EXT - DEBOSS_DEPTH - 0.15, deboss=True)
+    title(54, 678, 'All strokes >= 0.50 mm · Isolation notch (AGND | TTLR) · SW4 ON toward USB', 17, teal, bold=False)
 
     # Row 1 Right: Shaded 3D Isometric Hero View (assembled)
     title(910, 122, '02  Assembled 3D   /   Stepped Type-C · flutes · shadow groove', 20)
@@ -874,7 +1054,7 @@ def preview(bot, top, parts):
         iso_w * 2, iso_h * 2,
     ).resize((iso_w * scale, iso_h * scale), Image.Resampling.LANCZOS)
     img.paste(iso_img, (921 * scale, 173 * scale))
-    title(912, 678, '2.5 mm slimmer · 1.5/1.2 mm 45° bevels · 4 × M2.5×12 nylon screws', 17, teal, bold=False)
+    title(912, 678, 'WALL 2.4 mm · LIP 1.2 mm · 4 × M2.5×12 nylon or PB2.6×12 self-tap', 17, teal, bold=False)
 
     # Divider
     rect((52, 728, 1748, 730), '#BDD3D7')
@@ -900,13 +1080,13 @@ def preview(bot, top, parts):
     x0, y0, k = 928, 956, 8.8
     rrect((x0 - 18.0 * k, y0 - 8.90 * k, x0 + 18.0 * k, y0 - 1.60 * k), 0.3 * k, '#3EA86B')
     for m, c in [(bot, mid), (top, dark)]:
-        plane(m, c, x0, y0, k, axis=0, sign=1, limit=82.25)
+        plane(m, c, x0, y0, k, axis=0, sign=1, limit=82.55)
     d.rounded_rectangle(
         (round((x0 - 18.0 * k) * scale), round((y0 - 8.90 * k) * scale),
          round((x0 + 18.0 * k) * scale), round((y0 - 1.60 * k) * scale)),
         radius=round(0.3 * k * scale), outline='#1E6D40', width=2 * scale,
     )
-    title(652, 1052, 'Window 36.80×8.05  |  Header protrudes 0.60 mm', 15, dark, bold=False)
+    title(652, 1052, 'Window 36.80×8.05  |  Header protrudes 0.30 mm', 15, dark, bold=False)
 
     # Row 2 Right: Bottom tray interior
     title(1246, 748, '05  Bottom Tray   /   3.1 mm SMD cavity', 20)
@@ -930,7 +1110,7 @@ def main():
     cli.add_argument('--gerber', type=Path, help='Optional v3.0 Gerber ZIP for GKO and drills')
     cli.add_argument('--check-only', action='store_true', help='Validate existing export files without rewriting them')
     args = cli.parse_args()
-    print('v3.3.0 enclosure: python', sys.version.split()[0],
+    print('v3.4.0 enclosure: python', sys.version.split()[0],
           *(f'{p}={version(p)}' for p in ('build123d', 'trimesh', 'shapely', 'numpy', 'pillow')))
     if args.cpl:
         check_cpl(args.cpl)
@@ -949,6 +1129,7 @@ def main():
 
     parts = reference()
     verify_geometry(bot, top, parts)
+    audit_fdm_printability(top)
 
     if args.check_only:
         for part, key in [(bot, 'Bottom'), (top, 'Top')]:

@@ -1,17 +1,10 @@
-USB-CANFD-RS485-RS232-TTL (v3.3.0 industrial-design) enclosure verification.
-Command (from enclosure/):
-python -B -X utf8 generate_enclosure.py --check-only --cpl ../v3.0/fab/CPL.csv --ipc ../v3.0/validation/RevC.356a --gerber ../v3.0/fab/Gerber.zip
-
-SHA-256:
-5ed0b3e1cb04aa0c99c27ba3f468f087fc0417b805b1ac12455d1c4bf09d4126  ../v3.0/fab/CPL.csv
-1ede1ab4af82a141888bb8b604d370f15873090cb804897bc6378e3179404708  ../v3.0/validation/RevC.356a
-cf52c88657d6663add2e868394d93bf5cb400c093376fdf810b42387131b44bb  ../v3.0/fab/Gerber.zip
-
-v3.3.0 enclosure: python 3.13.13 build123d=0.14.0 trimesh=5.2.5 shapely=2.2.0 numpy=2.5.5 pillow=13.0.0
+v3.4.0 enclosure: python 3.13.13 build123d=0.14.0 trimesh=5.2.5 shapely=2.2.0 numpy=2.5.5 pillow=13.0.0
 CPL.csv: 13 top-level reserves, 22 rotations, all 13 underside centres OK
 RevC.356a: CN7, TP1, U37, SW4 (24 pad positions and nets) OK
 Gerber.zip: GKO, 4 NPTH mounts D3.175 and 5 U37 PTH D1.000 mm OK
 Body boxes: U37 x33.350..53.000 y11.122..18.172; CN7 x73.8..83 y+/-18; SW4 x64.008 y-9.144
+Faceplate bbox clearances: window_bevel 1.042, other element 0.900 mm
+FDM-Native Deboss (>= 0.50 mm strokes, 0.45 mm deep): 25 elements, 524 capsule segments, 140.869 mm3 removed
 Tray / lid: common volume 0.000000 mm3
 Tray / reference stack: common volume 0.000000 mm3
 Lid / reference stack: common volume 0.000000 mm3
@@ -26,21 +19,22 @@ CN7 plug / Lid: common volume 0.000000 mm3
 SW4 access gauge / lid: common volume 0.000000 mm3
 Five probe axes / lid: common volume 0.000000 mm3
 Four LED axes / lid: common volume 0.000000 mm3
-J1 inner collar gap: 0.35 mm side, 0.35 mm top/bottom (outer recess 12.8x7.0 mm, 1.28 mm deep)
+J1 inner collar gap: 0.35 mm side, 0.35 mm top/bottom (outer recess 12.8x7.0 mm, 1.58 mm deep)
 CN7 tight window gap: 0.40 mm side, 0.35 mm bottom, 0.40 mm top (window 36.80x8.05 mm)
 CN7 / lid min gap 0.379 mm
-Roof / U37 1.240 mm; PCB XY allowance 0.30 each; total case 84.8 x 54.3 x 21.4 mm
+Roof / U37 1.240 mm; PCB XY allowance 0.30 each; total case 85.4 x 54.9 x 21.4 mm
 Trimmed tails / underside SMDs: common volume 0.000000 mm3
 Tray / 13 underside SMDs min 1.400 mm; trimmed lead gap 0.60 mm
-M2.5x12: thread engagement 6.00 mm, remaining bore 2.50 mm
+M2.5x12 / PB2.6x12: thread engagement 6.00 mm, remaining bore 2.50 mm
 Fastener 1 / tray + board: common volume 0.000000 mm3
 Fastener 2 / tray + board: common volume 0.000000 mm3
 Fastener 3 / tray + board: common volume 0.000000 mm3
 Fastener 4 / tray + board: common volume 0.000000 mm3
-Bottom: STEP 1 solid, STL 1 body watertight, volumes 20048.131 / 20047.681 mm3
-Top: STEP 1 solid, STL 1 body watertight, volumes 12191.714 / 12191.212 mm3
+FDM 0.40 mm structural wall audit: WALL=2.40 mm, bottom_lip_at_groove=0.90 mm, top_inner_lip_wall=1.00 mm, j1_inner_collar_depth=0.82 mm, flute_remaining_wall=1.92 mm
+FDM 0.40 mm faceplate audit (Z=14.65): groove_area=322.6 mm2, groove_loss@0.40mm=0.314%, enclosed_islands=31, min_island_width=0.500 mm, below_0.42mm=0
+FDM 0.40 mm printability audit: PASS
+Bottom: STEP valid 1 solid 20998.684 mm3; STL watertight True, 1 body 20998.162 mm3, bounds [[-2.7, -27.45, -6.6], [82.7, 27.45, 6.2]]
+Top: STEP valid 1 solid 12782.810 mm3; STL watertight True, 1 body 12782.098 mm3, bounds [[-2.7, -27.45, 1.7], [82.7, 27.45, 14.8]]
 Assembly STEP valid (53 solids; labels, bounds, volumes verified)
+Preview saved: /home/maple/Documents/LCEDA-Pro/projects/USB-CANFD-RS485-RS232-TTL/enclosure/preview_enclosure.png
 PASS: model-level checks only. Trial print and populated-board fit test required.
-
-stderr: empty
-exit: 0
