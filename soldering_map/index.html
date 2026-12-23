@@ -321,8 +321,8 @@
     }
 
     @keyframes pulseHalo {
-      0%, 100% { stroke-opacity: 0.95; stroke-width: 4; }
-      50% { stroke-opacity: 0.35; stroke-width: 8; }
+      0%, 100% { stroke-opacity: 0.98; stroke-width: 1.8; }
+      50% { stroke-opacity: 0.48; stroke-width: 2.4; }
     }
     .halo-pulse {
       animation: pulseHalo 1.4s ease-in-out infinite;
@@ -2252,9 +2252,11 @@
         const rotDeg = mir ? c.r : -c.r;
         const localG = createSvgEl('g', { transform: `translate(${cx}, ${cy}) rotate(${rotDeg})` });
 
+        let outlineSpec = { world: false, x: -c.w * 5, y: -c.h * 5, w: c.w * 10, h: c.h * 10, rx: 2.5 };
         if (c.d === 'J1') {
           const worldG = createSvgEl('g');
           const jx = mir ? sx(7.7) : -5;
+          outlineSpec = { world: true, x: jx, y: 202.5, w: 77, h: 90, rx: 5 };
           worldG.appendChild(createSvgEl('rect', {
             x: jx, y: 202.5, width: 77, height: 90, rx: 4,
             fill: isSoldered ? '#15803d' : '#cbd5e1', 'fill-opacity': isSoldered ? 0.55 : 0.92,
@@ -2272,8 +2274,11 @@
           const worldG = createSvgEl('g');
           const rx = Math.min(sx(73.8), sx(83.0));
           const rw = Math.abs(sx(83.0) - sx(73.8));
+          const cxRect = currentRev !== 'revA' ? rx : 714;
+          const cwRect = currentRev !== 'revA' ? rw : 72;
+          outlineSpec = { world: true, x: cxRect, y: 67.5, w: cwRect, h: 360, rx: 5 };
           worldG.appendChild(createSvgEl('rect', {
-            x: currentRev !== 'revA' ? rx : 714, y: 67.5, width: currentRev !== 'revA' ? rw : 72, height: 360, rx: 4,
+            x: cxRect, y: 67.5, width: cwRect, height: 360, rx: 4,
             fill: isSoldered ? '#15803d' : '#16a34a', 'fill-opacity': isSoldered ? 0.55 : 0.88,
             stroke: '#86efac', 'stroke-width': 1.8
           }));
@@ -2300,6 +2305,7 @@
           const bw = Math.abs(sx(53.00) - sx(33.35));
           const by = sy(18.172);
           const bh = sy(11.122) - by;
+          outlineSpec = { world: true, x: bx, y: by, w: bw, h: bh, rx: 4 };
           worldG.appendChild(createSvgEl('rect', {
             x: bx, y: by, width: bw, height: bh, rx: 3,
             fill: isSoldered ? '#15803d' : '#1e293b', 'fill-opacity': isSoldered ? 0.58 : 0.92,
@@ -2326,6 +2332,7 @@
           const bw = Math.abs(sx(51.804) - sx(30.004));
           const by = sy(19.502);
           const bh = sy(10.402) - by;
+          outlineSpec = { world: true, x: bx, y: by, w: bw, h: bh, rx: 4 };
           worldG.appendChild(createSvgEl('rect', {
             x: bx, y: by, width: bw, height: bh, rx: 3,
             fill: isSoldered ? '#15803d' : '#1e293b', 'fill-opacity': isSoldered ? 0.58 : 0.92,
@@ -2347,6 +2354,7 @@
         } else if (c.d === 'U37') {
           const worldG = createSvgEl('g');
           const bx1 = sx(34.2), by1 = sy(22.5), bw = sx(45.8) - bx1, bh = sy(16.5) - by1;
+          outlineSpec = { world: true, x: bx1, y: by1, w: bw, h: bh, rx: 5 };
           worldG.appendChild(createSvgEl('rect', { x: bx1, y: by1, width: bw, height: bh, rx: 4, fill: isSoldered ? '#15803d' : '#1e293b', 'fill-opacity': isSoldered ? 0.58 : 0.92, stroke: '#94a3b8', 'stroke-width': 1.6 }));
           [36.19, 38.73, 41.27, 43.81].forEach((px, idx) => {
             const pxx = sx(px), pyy = sy(17.4);
@@ -2356,6 +2364,7 @@
         } else if (c.d === 'SW4') {
           const worldG = createSvgEl('g');
           const xL = Math.min(sx(c.x - 3.2), sx(c.x + 3.2));
+          outlineSpec = { world: true, x: xL, y: cy - 22, w: 64, h: 44, rx: 4 };
           worldG.appendChild(createSvgEl('rect', {
             x: xL, y: cy - 22, width: 64, height: 44, rx: 3,
             fill: isSoldered ? '#15803d' : '#1e293b', 'fill-opacity': 0.95,
@@ -2376,6 +2385,7 @@
           const worldG = createSvgEl('g');
           const x0 = Math.min(sx(10.0), sx(23.0));
           const w0 = Math.abs(sx(23.0) - sx(10.0));
+          outlineSpec = { world: true, x: x0, y: sy(-17.6), w: w0, h: 42, rx: 7 };
           worldG.appendChild(createSvgEl('rect', { x: x0, y: sy(-17.6), width: w0, height: 42, rx: 6, fill: '#09381e', stroke: '#eab308', 'stroke-width': 1, 'stroke-dasharray': '3,2' }));
           const names = ['3V3', 'DIO', 'CLK', 'GND', 'RST'];
           (c.pads || []).forEach((p, idx) => {
@@ -2387,6 +2397,7 @@
           });
           g.appendChild(worldG);
         } else if (c.d === 'U5') {
+          outlineSpec = { world: false, x: -44, y: -44, w: 88, h: 88, rx: 4 };
           localG.appendChild(createSvgEl('rect', { x: -44, y: -44, width: 88, height: 88, rx: 3, fill: 'none', stroke: '#facc15', 'stroke-width': 2.5, 'stroke-dasharray': '3,2' }));
           localG.appendChild(createSvgEl('rect', { x: -35, y: -35, width: 70, height: 70, rx: 3, fill: isSoldered ? '#15803d' : '#1e293b', 'fill-opacity': isSoldered ? 0.55 : 0.94, stroke: '#94a3b8', 'stroke-width': 1.5 }));
           g.appendChild(localG);
@@ -2414,6 +2425,7 @@
             g.appendChild(createSvgEl('rect', { x: sx(c.m[0]) - 2.5, y: sy(c.m[1]) - 4.5, width: 5, height: 9, rx: 1, fill: '#22c55e', stroke: '#14532d', 'stroke-width': 0.6 }));
           }
         } else if (['Q5', 'Q6', 'Q7', 'D6', 'D13', 'D14', 'D15', 'D16', 'D17'].includes(c.d)) {
+          outlineSpec = { world: true, x: cx - 12, y: cy - 14, w: 24, h: 28, rx: 3 };
           const color = c.d.startsWith('Q') ? '#f59e0b' : (c.d === 'D6' ? '#06b6d4' : (c.d === 'D16' ? '#ec4899' : (c.d === 'D17' ? '#14b8a6' : '#a855f7')));
           const fillCol = isSoldered ? '#15803d' : color;
           const worldG = createSvgEl('g');
@@ -2433,6 +2445,7 @@
           }));
           g.appendChild(worldG);
         } else if (c.d === 'U39') {
+          outlineSpec = { world: true, x: cx - 10, y: cy - 13, w: 20, h: 26, rx: 3 };
           const worldG = createSvgEl('g');
           (c.pads || []).forEach(p => {
             worldG.appendChild(createSvgEl('rect', {
@@ -2496,11 +2509,22 @@
         }
 
         if (isMatchHighlight || isSel) {
-          const rHalo = Math.max(c.w, c.h) * 5 + 6;
-          layerOverlay.appendChild(createSvgEl('circle', {
-            cx, cy, r: Math.min(rHalo, 55), fill: 'none', stroke: isSel ? '#38bdf8' : '#fbbf24',
-            class: 'halo-pulse', 'pointer-events': 'none'
-          }));
+          const pad = 2.2;
+          const attrs = {
+            x: outlineSpec.x - pad,
+            y: outlineSpec.y - pad,
+            width: outlineSpec.w + 2 * pad,
+            height: outlineSpec.h + 2 * pad,
+            rx: outlineSpec.rx,
+            fill: 'none',
+            stroke: isSel ? '#38bdf8' : '#fbbf24',
+            class: 'halo-pulse',
+            'pointer-events': 'none'
+          };
+          if (!outlineSpec.world) {
+            attrs.transform = `translate(${cx}, ${cy}) rotate(${rotDeg})`;
+          }
+          layerOverlay.appendChild(createSvgEl('rect', attrs));
         }
 
         targetLayer.appendChild(g);
