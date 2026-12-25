@@ -25,14 +25,14 @@ window.AppState = {
   function applyTheme(theme) {
     const t = theme === "light" ? "light" : "dark";
     document.documentElement.setAttribute("data-theme", t);
-    localStorage.setItem("canable_theme", t);
+    localStorage.setItem("bus_suite_theme", t);
   }
 
   function renderTopbarBoards() {
     const box = document.getElementById("topbar-boards");
     const boards = window.AppState.topology.boards || [];
     if (!boards.length) {
-      box.innerHTML = `<span class="pill pill-err">未检测到 v3.0 板卡</span>`;
+      box.innerHTML = `<span class="pill pill-err">未检测到总线板卡</span>`;
       return;
     }
     box.innerHTML = boards.map((b) => {
@@ -59,8 +59,8 @@ window.AppState = {
     if (topo.dfu_devices?.length) {
       alerts.push(`<div class="banner banner-err">⚠ 检测到 ${topo.dfu_devices.length} 台设备处于 STM32 ROM DFU (0483:df11) 模式！请刷写固件并关闭 PB8-BOOT0（nSWBOOT0=0, nBOOT0=1）。</div>`);
     }
-    if (topo.ch340_by_id_collision) {
-      alerts.push(`<div class="banner banner-info">ℹ 检测到多颗无唯一序列号的 CH340C（<code>/dev/serial/by-id/</code> 会互相覆盖）。本上位机已按 <strong>SL2.1A USB Hub 父节点拓扑</strong>（如 <code>1-1</code> / <code>1-4</code>）准确配对每块板的 <code>canX</code> 与 <code>/dev/ttyUSBx</code>。</div>`);
+    if (topo.uart_by_id_collision) {
+      alerts.push(`<div class="banner banner-info">ℹ 检测到多路无唯一序列号的 USB 转串口设备（<code>/dev/serial/by-id/</code> 会互相覆盖）。本软件已按 <strong>USB Hub 父节点拓扑</strong>（如 <code>1-1</code> / <code>1-4</code>）准确配对每块板的 <code>canX</code> 与 <code>/dev/ttyUSBx</code>。</div>`);
     }
 
     const boardCards = boards.length ? boards.map((b) => {
@@ -111,7 +111,7 @@ window.AppState = {
                 <span class="pill ${serIsOpen ? "pill-ok" : "pill-muted"}">${serIsOpen ? "已打开" : "空闲"}</span>
               </div>
               <div class="kv-grid">
-                <div class="kv"><span class="k">芯片</span><span class="v">CH340C (1a86:7523)</span></div>
+                <div class="kv"><span class="k">芯片</span><span class="v">USB-UART (1a86:7523)</span></div>
                 <div class="kv"><span class="k">驱动</span><span class="v">${esc(ser?.driver || "—")}</span></div>
                 <div class="kv"><span class="k">读写权限</span><span class="v">${ser?.readable && ser?.writable ? "OK (RW)" : "受限"}</span></div>
                 <div class="kv"><span class="k">复用接口</span><span class="v">485 / 232 / 3.3V TTL</span></div>
@@ -125,7 +125,7 @@ window.AppState = {
           </div>
         </div>
       `;
-    }).join("") : `<div class="card muted" style="text-align:center;padding:30px;">未检测到 CANable v3.0 (1d50:606f) 板卡，请检查 Type-C 连线后点击右上角“刷新设备”。</div>`;
+    }).join("") : `<div class="card muted" style="text-align:center;padding:30px;">未检测到兼容 CAN-FD 总线板卡 (1d50:606f)，请检查 Type-C 连线后点击右上角“刷新设备”。</div>`;
 
     const cn7 = [
       { n: 1, name: "CANL", dom: "隔离", cls: "iso" },
@@ -143,8 +143,8 @@ window.AppState = {
     root.innerHTML = `
       ${alerts.join("")}
       <div class="grid-4">
-        <div class="stat-tile"><div class="stat-label">已配对 v3.0 板卡</div><div class="stat-val" style="color:var(--ok);">${boards.length} 块</div></div>
-        <div class="stat-tile"><div class="stat-label">SL2.1A USB Hub</div><div class="stat-val">${topo.hub_count || 0} 个</div></div>
+        <div class="stat-tile"><div class="stat-label">已配对节点板卡</div><div class="stat-val" style="color:var(--ok);">${boards.length} 块</div></div>
+        <div class="stat-tile"><div class="stat-label">板载 USB Hub</div><div class="stat-val">${topo.hub_count || 0} 个</div></div>
         <div class="stat-tile"><div class="stat-label">DFU 卡死检测 (0483:df11)</div><div class="stat-val" style="color:${topo.dfu_devices?.length ? "var(--err)" : "var(--ok)"};">${topo.dfu_devices?.length ? topo.dfu_devices.length : "0 (正常)"}</div></div>
         <div class="stat-tile"><div class="stat-label">快捷工作流</div><div style="margin-top:4px;" class="row"><button class="btn btn-xs btn-primary" id="ov-go-dual">双板对测</button><button class="btn btn-xs" id="ov-go-can">CAN-FD</button><button class="btn btn-xs" id="ov-go-ser">串口</button></div></div>
       </div>
@@ -153,14 +153,14 @@ window.AppState = {
 
       <div class="card">
         <div class="row-between" style="margin-bottom:8px;">
-          <div class="card-title">CN7 10P 端子引脚速查（v3.0 Rev C）</div>
+          <div class="card-title">CN7 10P 端子引脚速查（隔离四合一总线）</div>
           <span class="small muted">顶面 2 位 <code>SW4</code>：USB 在左时，<strong>向左（朝 USB）为 ON</strong>（1=CAN 120Ω, 2=RS485 120Ω）</span>
         </div>
         <div class="cn7-strip">
           ${cn7.map((p) => `<div class="cn7-pin ${p.cls}"><div class="pnum">${p.n}</div><div class="pname">${p.name}</div><div class="pdom">${p.dom}</div></div>`).join("")}
         </div>
         <div class="banner banner-warn" style="margin-top:8px;padding:6px 10px;font-size:11.5px;">
-          <span><strong>两条电气红线：</strong>① 严禁短接 <code>7 (AGND)</code> 与 <code>10 (GND)</code>（会破坏功能隔离）；② 同一块板的 RS485 / RS232 / 3.3V TTL 共用同一颗 CH340C，<strong>同一时刻只能接一路</strong>，其余两路保持悬空。</span>
+          <span><strong>两条电气红线：</strong>① 严禁短接 <code>7 (AGND)</code> 与 <code>10 (GND)</code>（会破坏功能隔离）；② 同一块板的 RS485 / RS232 / 3.3V TTL 共用同一路 USB 转串口通道，<strong>同一时刻只能接一路</strong>，其余两路保持悬空。</span>
         </div>
       </div>
     `;
@@ -232,11 +232,11 @@ window.AppState = {
           </div>
           <div class="kv-grid" style="grid-template-columns:1fr;">
             <div class="kv"><span class="k">udev 规则</span><span class="v">${d.udev_rule_present ? `✓ ${esc(d.udev_rule_path)}` : "✕ 未安装"}</span></div>
-            <div class="kv"><span class="k">brltty 冲突检测</span><span class="v" style="color:${d.brltty?.installed ? "var(--warn)" : "var(--ok)"};">${d.brltty?.installed ? "⚠ 已安装 (可能劫持 CH340)" : "✓ 未安装"}</span></div>
+            <div class="kv"><span class="k">brltty 冲突检测</span><span class="v" style="color:${d.brltty?.installed ? "var(--warn)" : "var(--ok)"};">${d.brltty?.installed ? "⚠ 已安装 (可能劫持 USB-UART)" : "✓ 未安装"}</span></div>
             <div class="kv"><span class="k">dialout 串口组</span><span class="v">${d.in_dialout ? "✓ 已加入" : "⚠ 未加入"}</span></div>
             <div class="kv"><span class="k">当前权限</span><span class="v">${d.is_root ? "root" : `普通用户 (UID ${d.uid})`}</span></div>
             <div class="kv"><span class="k">libusb-1.0-0</span><span class="v">${esc(d.libusb_version || "未知")}</span></div>
-            <div class="kv"><span class="k">/dev/serial/by-id 冲突</span><span class="v" style="color:${d.topology?.ch340_by_id_collision ? "var(--warn)" : "var(--ok)"};">${d.topology?.ch340_by_id_collision ? "存在（已改用 Hub 拓扑配对）" : "无"}</span></div>
+            <div class="kv"><span class="k">/dev/serial/by-id 冲突</span><span class="v" style="color:${d.topology?.uart_by_id_collision ? "var(--warn)" : "var(--ok)"};">${d.topology?.uart_by_id_collision ? "存在（已改用 Hub 拓扑配对）" : "无"}</span></div>
           </div>
           <div class="row" style="margin-top:10px;gap:6px;">${toolBadges}</div>
         </div>
@@ -265,34 +265,34 @@ window.AppState = {
 
       <div class="grid-2">
         <div class="card">
-          <div class="card-header"><div class="card-title">v3.0 (Rev C) 硬件规格与维护速查</div></div>
+          <div class="card-header"><div class="card-title">硬件规格与接口参数速查</div></div>
           <div class="small" style="display:flex;flex-direction:column;gap:6px;">
-            <div><strong>主控：</strong>${esc(ref.mcu)}</div>
-            <div><strong>时钟：</strong>${esc(ref.clock)}</div>
-            <div><strong>引脚：</strong>${esc(ref.pins)}</div>
-            <div><strong>隔离：</strong>${esc(ref.isolator)}</div>
-            <div><strong>收发器：</strong>${esc(ref.transceivers)}</div>
-            <div><strong>BOOT0 保护：</strong>${esc(ref.boot0_note)}</div>
+            <div><strong>节点类型：</strong>${esc(ref.mcu)}</div>
+            <div><strong>时钟参考：</strong>${esc(ref.clock)}</div>
+            <div><strong>系统接口：</strong>${esc(ref.pins)}</div>
+            <div><strong>电气隔离：</strong>${esc(ref.isolator)}</div>
+            <div><strong>速率说明：</strong>${esc(ref.transceivers)}</div>
+            <div><strong>DFU 提示：</strong>${esc(ref.boot0_note)}</div>
             <div><strong>SW4 拨码：</strong>${esc(ref.sw4)}</div>
           </div>
         </div>
 
         <div class="card">
-          <div class="card-header"><div class="card-title">固件维护命令速查（不会自动执行）</div></div>
-          <div class="small muted" style="margin-bottom:6px;">重进 DFU 升级固件（免拆壳，执行后拔插 Type-C 静置 2 秒；多板连接时请仅保留待刷板）：</div>
+          <div class="card-header"><div class="card-title">常用系统排查命令（不会自动执行）</div></div>
+          <div class="small muted" style="margin-bottom:6px;">查看 SocketCAN 节点速率、采样点与错误计数：</div>
           <div class="row" style="gap:6px;margin-bottom:8px;">
-            <div class="code-box" style="flex:1;">sudo python3 -B firmware/tools/enter_dfu.py</div>
-            <button class="btn btn-xs" data-copy="sudo python3 -B firmware/tools/enter_dfu.py">复制</button>
+            <div class="code-box" style="flex:1;">ip -d link show type can</div>
+            <button class="btn btn-xs" data-copy="ip -d link show type can">复制</button>
           </div>
-          <div class="small muted" style="margin-bottom:6px;">一键烧录 Candlelight 固件并自动禁用 PB8-BOOT0：</div>
+          <div class="small muted" style="margin-bottom:6px;">查看 USB Hub 层级与串口/CAN 对应关系：</div>
           <div class="row" style="gap:6px;margin-bottom:8px;">
-            <div class="code-box" style="flex:1;">sudo bash firmware/tools/flash_revc.sh</div>
-            <button class="btn btn-xs" data-copy="sudo bash firmware/tools/flash_revc.sh">复制</button>
+            <div class="code-box" style="flex:1;">lsusb -t</div>
+            <button class="btn btn-xs" data-copy="lsusb -t">复制</button>
           </div>
-          <div class="small muted" style="margin-bottom:6px;">只读检查双板 USB 枚举与 Hub 配对：</div>
+          <div class="small muted" style="margin-bottom:6px;">命令行只读监听 can0 报文：</div>
           <div class="row" style="gap:6px;">
-            <div class="code-box" style="flex:1;">python3 -B firmware/tools/self_test.py --usb --iface can0 && python3 -B firmware/tools/self_test.py --usb --iface can1</div>
-            <button class="btn btn-xs" data-copy="python3 -B firmware/tools/self_test.py --usb --iface can0 && python3 -B firmware/tools/self_test.py --usb --iface can1">复制</button>
+            <div class="code-box" style="flex:1;">candump -ta -x can0</div>
+            <button class="btn btn-xs" data-copy="candump -ta -x can0">复制</button>
           </div>
         </div>
       </div>
@@ -368,7 +368,7 @@ window.AppState = {
   };
 
   async function init() {
-    const savedTheme = localStorage.getItem("canable_theme");
+    const savedTheme = localStorage.getItem("bus_suite_theme");
     if (savedTheme) applyTheme(savedTheme);
 
     document.querySelectorAll(".nav-item").forEach((btn) => {

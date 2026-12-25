@@ -64,7 +64,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
             "id": "sp-3",
             "name": "ASCII 回环样本",
             "mode": "text",
-            "data": "CANable-v3.0-UART-Test",
+            "data": "CANFD-UART-Loopback-Test",
             "ending": "crlf",
             "checksum": "none",
         },

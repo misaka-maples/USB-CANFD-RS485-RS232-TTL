@@ -806,7 +806,7 @@ def calculate_can_timing(
     target_sp: float = 0.80,
     is_data: bool = False,
 ) -> list[dict[str, Any]]:
-    """Compute valid gs_usb (CANable v3.0 STM32G431 160 MHz) bit timing candidates."""
+    """Compute valid gs_usb (160 MHz CAN-FD clock) bit timing candidates."""
     if is_data:
         brp_max, tseg1_max, tseg2_max, sjw_max = 32, 32, 16, 16
     else:

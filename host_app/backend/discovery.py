@@ -1,9 +1,9 @@
-"""USB topology discovery & diagnostics for CANable v3.0 (Rev C) boards.
+"""USB topology discovery & diagnostics for dual-node CAN-FD & multi-UART boards.
 
-Pairs each Candlelight/gs_usb SocketCAN interface (1d50:606f) with its sibling
-CH340C/CH340X USB-UART node (1a86:7523) using their shared parent SL2.1A USB Hub
-(1a40:0101) in sysfs. This avoids the /dev/serial/by-id collision caused by
-CH340 chips sharing an empty serial string.
+Pairs each gs_usb SocketCAN interface (1d50:606f) with its sibling USB-UART
+bridge node (1a86:7523) using their shared parent USB Hub (1a40:0101) in
+sysfs. This avoids /dev/serial/by-id collisions when multiple USB-UART chips
+share an empty serial string.
 """
 
 from __future__ import annotations
@@ -18,10 +18,10 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-USB_HUB_SL21A = "1a40:0101"
-USB_CAN_CANDLELIGHT = "1d50:606f"
+USB_HUB = "1a40:0101"
+USB_CAN_GSUSB = "1d50:606f"
 USB_CAN_SLCAN = "16d0:117e"
-USB_UART_CH340 = "1a86:7523"
+USB_UART_BRIDGE = "1a86:7523"
 USB_DFU_STM32 = "0483:df11"
 
 
@@ -143,7 +143,7 @@ def _find_can_interfaces() -> list[dict[str, Any]]:
         driver = _driver_name(dev_link) if dev_link.exists() else ""
         chain = _usb_ancestor_chain(dev_link) if dev_link.exists() else []
         usb_dev = chain[0] if chain else None
-        hub_dev = next((c for c in chain[1:] if c["vid_pid"] == USB_HUB_SL21A), None)
+        hub_dev = next((c for c in chain[1:] if c["vid_pid"] == USB_HUB), None)
 
         flags_raw = _read_int(net_dir / "flags")
         is_up = bool(flags_raw & 0x1)
@@ -217,7 +217,7 @@ def _find_serial_ports() -> list[dict[str, Any]]:
         driver = _driver_name(sysfs_dev) if sysfs_dev.exists() else ""
         chain = _usb_ancestor_chain(sysfs_dev) if sysfs_dev.exists() else []
         usb_dev = chain[0] if chain else None
-        hub_dev = next((c for c in chain[1:] if c["vid_pid"] == USB_HUB_SL21A), None)
+        hub_dev = next((c for c in chain[1:] if c["vid_pid"] == USB_HUB), None)
         readable = os.access(dev_path, os.R_OK)
         writable = os.access(dev_path, os.W_OK)
 
@@ -232,7 +232,7 @@ def _find_serial_ports() -> list[dict[str, Any]]:
                 "by_path": by_path_map.get(dev_path, ""),
                 "usb": usb_dev,
                 "hub": hub_dev,
-                "is_ch340": bool(usb_dev and usb_dev["vid_pid"] == USB_UART_CH340),
+                "is_usb_uart": bool(usb_dev and usb_dev["vid_pid"] == USB_UART_BRIDGE),
                 "is_slcan": bool(usb_dev and usb_dev["vid_pid"] == USB_CAN_SLCAN),
             }
         )
@@ -300,16 +300,16 @@ def discover_topology(aliases: dict[str, str] | None = None) -> dict[str, Any]:
     can_ifaces = _find_can_interfaces()
     serial_ports = _find_serial_ports()
     dfu_devices = _find_usb_by_vidpid(USB_DFU_STM32)
-    hubs = _find_usb_by_vidpid(USB_HUB_SL21A)
+    hubs = _find_usb_by_vidpid(USB_HUB)
 
-    # Pair boards via shared SL2.1A Hub sysfs path
+    # Pair boards via shared parent USB Hub sysfs path
     boards_by_hub: dict[str, dict[str, Any]] = {}
     paired_can: set[str] = set()
     paired_serial: set[str] = set()
 
     for can in can_ifaces:
         hub = can.get("hub")
-        if hub and can.get("usb") and can["usb"]["vid_pid"] == USB_CAN_CANDLELIGHT:
+        if hub and can.get("usb") and can["usb"]["vid_pid"] == USB_CAN_GSUSB:
             hpath = hub["sysfs"]
             board = boards_by_hub.setdefault(
                 hpath,
@@ -330,7 +330,7 @@ def discover_topology(aliases: dict[str, str] | None = None) -> dict[str, Any]:
             continue
         hpath = hub["sysfs"]
         if hpath in boards_by_hub:
-            if ser["is_ch340"] and boards_by_hub[hpath]["serial"] is None:
+            if ser["is_usb_uart"] and boards_by_hub[hpath]["serial"] is None:
                 boards_by_hub[hpath]["serial"] = ser
                 paired_serial.add(ser["port"])
             elif ser["is_slcan"] and boards_by_hub[hpath]["slcan_serial"] is None:
@@ -349,7 +349,7 @@ def discover_topology(aliases: dict[str, str] | None = None) -> dict[str, Any]:
         serial_id = (usb or {}).get("serial") or raw["hub_path"]
         slot_letter = default_labels[idx] if idx < len(default_labels) else str(idx + 1)
         default_name = f"板卡 {slot_letter}"
-        product = (usb or {}).get("product") or "CANable v3.0 RevC"
+        product = (usb or {}).get("product") or "双节点 CAN-FD 多路串口板卡"
         boards.append(
             {
                 "board_key": serial_id,
@@ -363,7 +363,6 @@ def discover_topology(aliases: dict[str, str] | None = None) -> dict[str, Any]:
                 "manufacturer": (usb or {}).get("manufacturer", ""),
                 "usb_serial": (usb or {}).get("serial", ""),
                 "bcd_device": (usb or {}).get("bcd_device", ""),
-                "is_v3_revc": "revc" in product.lower() or "v3.0" in product.lower(),
                 "can": can,
                 "serial": ser,
                 "slcan_serial": raw["slcan_serial"],
@@ -374,9 +373,9 @@ def discover_topology(aliases: dict[str, str] | None = None) -> dict[str, Any]:
     other_can = [c for c in can_ifaces if c["iface"] not in paired_can]
     other_serial = [s for s in serial_ports if s["port"] not in paired_serial]
 
-    # Detect /dev/serial/by-id collision when multiple CH340 devices lack unique serials
-    ch340_ports = [s for s in serial_ports if s["is_ch340"]]
-    ch340_by_id_missing = len(ch340_ports) > 1 and any(not s["by_id"] for s in ch340_ports)
+    # Detect /dev/serial/by-id collision when multiple USB-UART devices lack unique serials
+    uart_ports = [s for s in serial_ports if s["is_usb_uart"]]
+    uart_by_id_missing = len(uart_ports) > 1 and any(not s["by_id"] for s in uart_ports)
 
     return {
         "boards": boards,
@@ -386,15 +385,26 @@ def discover_topology(aliases: dict[str, str] | None = None) -> dict[str, Any]:
         "other_serial": other_serial,
         "dfu_devices": dfu_devices,
         "hub_count": len(hubs),
-        "ch340_by_id_collision": ch340_by_id_missing,
+        "uart_by_id_collision": uart_by_id_missing,
     }
+
+
+def _find_can_udev_rule() -> tuple[str, str]:
+    rules_dir = Path("/etc/udev/rules.d")
+    if not rules_dir.is_dir():
+        return "", ""
+    for p in sorted(rules_dir.glob("*.rules")):
+        txt = _read_text(p)
+        low = txt.lower()
+        if "1d50" in low and "606f" in low:
+            return str(p), txt
+    return "", ""
 
 
 def collect_diagnostics(aliases: dict[str, str] | None = None) -> dict[str, Any]:
     """Read-only environment & hardware audit for the Diagnostics tab."""
     topo = discover_topology(aliases)
-    udev_rule_path = Path("/etc/udev/rules.d/99-canable-revc.rules")
-    udev_rule_text = _read_text(udev_rule_path) if udev_rule_path.is_file() else ""
+    udev_rule_path, udev_rule_text = _find_can_udev_rule()
     groups = _current_user_groups()
     tools = {
         name: shutil.which(name) or ""
@@ -417,8 +427,8 @@ def collect_diagnostics(aliases: dict[str, str] | None = None) -> dict[str, Any]
 
     return {
         "topology": topo,
-        "udev_rule_present": udev_rule_path.is_file(),
-        "udev_rule_path": str(udev_rule_path),
+        "udev_rule_present": bool(udev_rule_path),
+        "udev_rule_path": udev_rule_path,
         "udev_rule_text": udev_rule_text,
         "brltty": _brltty_status(),
         "uid": os.getuid(),
@@ -428,13 +438,13 @@ def collect_diagnostics(aliases: dict[str, str] | None = None) -> dict[str, Any]
         "tools": tools,
         "libusb_version": libusb_ver,
         "reference": {
-            "mcu": "STM32G431CBT6 (LQFP-48, 128 KiB Flash / 32 KiB RAM, DevID 0x468)",
-            "clock": "无外部晶振 X3：HSI 16 MHz -> PLL 160 MHz (FDCAN/SYSCLK)；HSI48 + CRS (USB 48 MHz)",
-            "pins": "FDCAN1_RX=PB8-BOOT0 (AF9), FDCAN1_TX=PB9 (AF9), USB=PA11/PA12, TX/RX LED=PA0/PA15 (低有效)",
-            "isolator": "U8 / U35 = CA-IS3721HS (C428884, 禁装 3722)；U37 = IB0505S-2W (稳压隔离, R55-R59 预载 ≈ 45 mA)",
-            "transceivers": "CAN: TJA1051T/3/1J (额定 5 Mbps)；RS485: SP485EEN-L/TR + Q7 自动方向；RS232: SP3232EN-L (保证 120 kbps)；TTL: TXS0102DCUR (固定 3.3V 非隔离)",
-            "boot0_note": "PB8 兼任 BOOT0 且由 CA-IS3721HS 默认拉高；选项字节须保持 nSWBOOT0=0, nBOOT0=1",
-            "sw4": "v3.0 Rev C 为 2 位拨码开关，顶视 USB 在左时向左（朝 USB）为 ON：1=CAN 120Ω (R45)，2=RS485 120Ω (R40)",
+            "mcu": "兼容 gs_usb 协议的 CAN-FD 控制器节点",
+            "clock": "CAN-FD 内核参考时钟典型值 160 MHz（实时值以 ip -d link show 为准）",
+            "pins": "SocketCAN 原生接口 (can0 / can1) 与独立 USB 转串口节点 (/dev/ttyUSB*)",
+            "isolator": "CAN / RS485 / RS232 位于隔离域 (AGND)，3.3V TTL 位于 USB 原边域 (GND)",
+            "transceivers": "CAN-FD 推荐 ≤ 5 Mbps；RS485 自动方向控制；RS232 推荐 ≤ 120 kbps；TTL 固定 3.3V 非隔离",
+            "boot0_note": "若接入后异常停留在 DFU (0483:df11)，请检查节点固件引导状态",
+            "sw4": "板载 2 位终端电阻拨码开关（顶视 USB 在左时向左为 ON）：1=CAN 120Ω，2=RS485 120Ω",
             "cn7": [
                 {"pin": 1, "name": "CANL", "domain": "隔离 (A5V/AGND)", "dir": "差分双向", "peer": "接对端 CANL"},
                 {"pin": 2, "name": "CANH", "domain": "隔离 (A5V/AGND)", "dir": "差分双向", "peer": "接对端 CANH"},

@@ -306,7 +306,7 @@ window.CanView = (() => {
           <input type="number" id="cfg-sp" value="${sp.toFixed(3)}" step="0.005" min="0.5" max="0.95" class="mono" />
         </div>
         <div class="field">
-          <label>数据段波特率 (CAN-FD, v3.0 额定 ≤5M)</label>
+          <label>数据段波特率 (CAN-FD, 推荐 ≤5M)</label>
           <select id="cfg-dbr-sel">
             ${[1000000, 2000000, 4000000, 5000000].map((v) => `<option value="${v}" ${v === dbr ? "selected" : ""}>${v / 1000000} Mbps</option>`).join("")}
             <option value="custom" ${![1000000, 2000000, 4000000, 5000000].includes(dbr) ? "selected" : ""}>自定义</option>

@@ -6,19 +6,19 @@ window.SerialView = (() => {
     ttl: {
       label: "3.3V TTL (非隔离)",
       pins: "CN7.8 (TTL_RX ↔ 对端TX) · CN7.9 (TTL_TX ↔ 对端RX) · CN7.10 (GND)",
-      note: "TXS0102 固定 3.3V，严禁直连 5V / 1.8V，严禁短接 AGND 与 GND。",
+      note: "固定 3.3V 电平，严禁直连 5V / 1.8V，严禁短接 AGND 与 GND。",
       warnMaxBaud: 2000000,
     },
     rs232: {
       label: "隔离 RS232",
       pins: "CN7.5 (232_RX ↔ DB9 TX) · CN7.6 (232_TX ↔ DB9 RX) · CN7.7 (AGND)",
-      note: "SP3232EN-L 规格保证 120 kbps（典型 235 kbps），高速通信请确认对端兼容。",
+      note: "规格保证 120 kbps（典型 235 kbps），高速通信请确认对端兼容。",
       warnMaxBaud: 230400,
     },
     rs485: {
       label: "隔离 RS485",
       pins: "CN7.3 (485A / +) · CN7.4 (485B / -) · CN7.7 (AGND)",
-      note: "板载 Q7 自动方向收发，无需控制 RTS/DTR；SW4.2 拨左(朝USB)接入 120Ω 终端。",
+      note: "支持自动方向收发，无需控制 RTS/DTR；SW4.2 拨左(朝USB)接入 120Ω 终端。",
       warnMaxBaud: 2000000,
     },
   };
@@ -86,7 +86,7 @@ window.SerialView = (() => {
     if (!root) return;
     const ports = getPorts();
     if (!ports.length) {
-      root.innerHTML = `<div class="card muted" style="text-align:center;padding:30px;">未检测到 CH340 串口设备（请检查 USB 连接或是否被 brltty 占用）</div>`;
+      root.innerHTML = `<div class="card muted" style="text-align:center;padding:30px;">未检测到 USB 转串口设备（请检查 USB 连接或是否被 brltty 占用）</div>`;
       return;
     }
 
