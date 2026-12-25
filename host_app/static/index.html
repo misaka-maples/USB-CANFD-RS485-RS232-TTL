@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CANFD与多路串口双节点协同测试及数据分析软件 V1.0</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="5" width="18" height="14" rx="2.5"></rect>
+            <path d="M7 10h2m2 0h2m2 0h2M7 14h10"></path>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title" title="CANFD与多路串口双节点协同测试及数据分析软件 V1.0">CANFD与多路串口双节点协同测试及数据分析软件 <span class="brand-sub">V1.0</span></div>
+          <div class="brand-meta">USB-CANFD · RS485 · RS232 · 3.3V TTL</div>
+        </div>
+      </div>
+
+      <div id="topbar-boards" class="topbar-boards"></div>
+
+      <div class="topbar-actions">
+        <span id="ws-pill" class="pill pill-muted"><span class="dot"></span>连接中</span>
+        <button id="btn-refresh" class="btn btn-sm" title="重新扫描 USB / SocketCAN / 串口设备">刷新设备</button>
+        <button id="btn-theme" class="btn btn-sm btn-icon" title="切换深色 / 浅色主题" aria-label="切换主题">◐</button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <!-- Slim Navigation Rail -->
+      <nav class="nav-rail" aria-label="主导航">
+        <button class="nav-item active" data-tab="overview">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8">
+            <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+            <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+          </svg>
+          <span>概览</span>
+        </button>
+        <button class="nav-item" data-tab="can">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M3 12h4l3-7 4 14 3-7h4"></path>
+          </svg>
+          <span>CAN-FD</span>
+        </button>
+        <button class="nav-item" data-tab="serial">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8">
+            <rect x="3" y="6" width="18" height="12" rx="2"></rect>
+            <circle cx="8" cy="12" r="1"></circle>
+            <circle cx="12" cy="12" r="1"></circle>
+            <circle cx="16" cy="12" r="1"></circle>
+          </svg>
+          <span>串口</span>
+        </button>
+        <button class="nav-item" data-tab="test">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M7 8h10l-3-3M17 16H7l3 3"></path>
+          </svg>
+          <span>双板对测</span>
+        </button>
+        <button class="nav-item" data-tab="tools">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"></path>
+          </svg>
+          <span>诊断</span>
+        </button>
+      </nav>
+
+      <!-- Main Views -->
+      <main class="main-content">
+        <section id="view-overview" class="view active"></section>
+        <section id="view-can" class="view"></section>
+        <section id="view-serial" class="view"></section>
+        <section id="view-test" class="view"></section>
+        <section id="view-tools" class="view"></section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Modal Root -->
+  <div id="modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div id="modal-box" class="modal-box"></div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script src="/js/utils.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/can_view.js"></script>
+  <script src="/js/serial_view.js"></script>
+  <script src="/js/test_view.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>
