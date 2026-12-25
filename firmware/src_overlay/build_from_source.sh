@@ -170,14 +170,14 @@ cp "${OVERLAY_DIR}/Make_G431_Candle_CANableRevC" "${SRC_DIR}/Build/Make_G431_Can
 cp "${OVERLAY_DIR}/Make_G431_Slcan_CANableRevC" "${SRC_DIR}/Build/Make_G431_Slcan_CANableRevC"
 
 PATCH_FILE="${OVERLAY_DIR}/CANableRevC.patch"
-if grep -q "defined(CANableRevC)" "${SRC_DIR}/Firmware/settings.h"; then
-    echo "      CANableRevC.patch already present in Firmware/settings.h; skipping."
+if git -C "${SRC_DIR}" apply --reverse --check "${PATCH_FILE}" 2>/dev/null; then
+    echo "      CANableRevC.patch already applied in Firmware/settings.h and Firmware/system.c; skipping."
 else
     if git -C "${SRC_DIR}" apply --check "${PATCH_FILE}" 2>/dev/null; then
         git -C "${SRC_DIR}" apply "${PATCH_FILE}"
         echo "      Applied CANableRevC.patch cleanly."
     else
-        echo "[ERROR] Failed to apply ${PATCH_FILE} to ${SRC_DIR}/Firmware/settings.h" >&2
+        echo "[ERROR] Failed to apply ${PATCH_FILE} to ${SRC_DIR}" >&2
         exit 1
     fi
 fi

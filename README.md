@@ -1,13 +1,15 @@
 # USB-CANFD-RS485-RS232-TTL（隔离型四合一调试器）
 
-> **当前最新版本：`v3.3.0`**（最新硬件基线 **`HW v3.0.0` / 目录 [`v3.0/`](v3.0/README.md) / PCB 丝印 `REV C`**，**2026-12-21 首件实机四合一与双机 `1M/5M` CAN-FD 全项验证通过**）
+> **当前最新硬件设计：`v4.0.0` / [`v4.0/`](v4.0/README.md)（PCB 丝印 `REV D` · 单面顶层 103 件 · `SIT3088EESA` + `CH340X TNOW` + `CA-IS3731LN` + 5 位 `SW4`，待首件投板实测）**
+>
+> **当前已实测通过硬件：`v3.0.0` / [`v3.0/`](v3.0/README.md)（PCB 丝印 `REV C`，2026-12-21 首件与双机 `1M/5M` CAN-FD 验证通过）**
 >
 > - **新手/上板必读全流程教程（刷机、接线、CAN-FD/串口实战、装壳、排查）**：[`docs/USAGE_GUIDE.md`](docs/USAGE_GUIDE.md)
 > - **无晶振定制 CAN-FD 固件与一键烧录/自检工具包**：[`firmware/`](firmware/README.md)
-> - **3D 打印双片外壳（STEP/STL 与装配指南）**：[`enclosure/`](enclosure/README.md)
+> - **3D 打印双片外壳（STEP/STL 与装配指南）**：[`v4.0/enclosure/`](v4.0/enclosure/README.md)（`v4.0.0` 5 位拨码）· [`enclosure/`](enclosure/README.md)（`v3.0 / v2.0` 通用）
 > - 版本规则与全版本演进矩阵：[`VERSIONS.md`](VERSIONS.md) · [`CHANGELOG.md`](CHANGELOG.md)
-> - 最新版（`v3.0.0` / `revC`）嘉立创 EDA Pro MCP 实测与电气审查报告：[`docs/INSPECTION_v3.0.md`](docs/INSPECTION_v3.0.md)
-> - 交互式 1:1 焊接定位与多板打卡工具：[`soldering_map/index.html`](soldering_map/index.html)（支持 `v3.0.0` / `v2.0.1` / `v1.0.0` 三代切换）
+> - EDA / 裸板审核报告：[`docs/INSPECTION_v4.0.md`](docs/INSPECTION_v4.0.md)（`v4.0.0`）· [`docs/INSPECTION_v3.0.md`](docs/INSPECTION_v3.0.md)（`v3.0.0`）
+> - 交互式 1:1 焊接定位与多板打卡工具：[`soldering_map/index.html`](soldering_map/index.html)（支持 `v4.0.0` / `v3.0.0` / `v2.0.1` / `v1.0.0` 四代切换）
 
 基于立创开源硬件平台 `aperxman` 原版设计的二次升级与工程化演进版本（原仓库名 `CANable-CANFD-TTL-RS232-RS485`）：单 Type-C 正反插同时使用（`SL2.1A` USB Hub 分线）、主控升级为 **STM32G431 CAN-FD**（向下兼容经典 CAN 2.0）、全隔离电源与高速数字信号隔离，集成 **CAN-FD / RS485 / RS232 / TTL** 四合一接口与工业级总线防护。
 
@@ -19,7 +21,8 @@
 
 | 规范版本号 | PCB 丝印 | 目录 | 状态 | 隔离电源 `U37` | 数字隔离 `U8, U35` | 主控 `U5` | 贴装/插件件数 | 适用场景 |
 |---|---|---|---|---|---|---|---|---|
-| **`v3.0.0`** | **`REV C`** | [`v3.0/`](v3.0/README.md) | **当前最新（首件实测通过）** | 励至 `IB0505S-2W`（`C20608846`）+ `U39 TPS22919` 缓启 + `R55–R59` 预载 | **`CA-IS3721HS`**（`C428884`，**禁装 3722**） | `STM32G431CBT6`（128 KiB） | **92 件**（顶 79 + 底 13） | 国产低成本稳压方案；有 45 mA 预载（不满足 USB 挂起 `2.5 mA` 规范） |
+| **`v4.0.0`** | **`REV D`** | [`v4.0/`](v4.0/README.md) | **最新设计（待首件实测）** | 励至 `IB0505S-2W`（`C20608846`）+ `U39` 缓启 + `R55–R59` 顶面分散预载 | `U8=CA-IS3731LN`（3 通道默认低）, `U35=CA-IS3721HS` | `STM32G431CBT6`（128 KiB） | **103 件（全在顶面，0 底面）** | **单面 SMT** + `SIT3088EESA` + `CH340X TNOW` + 5 位 `SW4`（ON 朝 `CN7`，含硬件 TX 锁定） |
+| **`v3.0.0`** | **`REV C`** | [`v3.0/`](v3.0/README.md) | **首件实测通过** | 励至 `IB0505S-2W`（`C20608846`）+ `U39 TPS22919` 缓启 + `R55–R59` 预载 | **`CA-IS3721HS`**（`C428884`，**禁装 3722**） | `STM32G431CBT6`（128 KiB） | **92 件**（顶 79 + 底 13） | 国产低成本稳压方案；有 45 mA 预载（不满足 USB 挂起 `2.5 mA` 规范） |
 | **`v2.0.1`** | `Rev B.2` | [`v2.0/`](v2.0/README.md) | **备选稳压（首件验证）** | TRACO `TMR 0511`（SIP-8 缺 4 脚，**需单独采购**） | **`ADuM1201CRZ`** / `CA-IS3722HS`（**禁装 3721**） | `STM32G431C8T6`（64 KiB） | **85 件**（顶 77 + 底 8） | 需更低静态功耗（无 45 mA 固定预载）时选用 |
 | `v1.0.0` | `Rev A` | [`v1.0/`](v1.0/README.md) | **已废弃归档** | `B0505S-1W`（非稳压） | `CA-IS3722HS` / `ADuM1201CRZ` | `STM32G431C8T6` | 早期单面为主 | **严禁新投板**，仅作历史与已焊板返修存档 |
 
@@ -87,13 +90,13 @@
 空白板无需焊接外部晶振 `X3` 或 ST-LINK，直接插 Type-C（枚举出 `0483:df11`）后在 Linux 终端执行：
 
 ```bash
-# 1. 一键安装 udev/dfu-util、移除抢占 /dev/ttyUSB0 的 brltty、校验并刷入无晶振 Candlelight 固件、自动关闭 PB8-BOOT0
-sudo bash firmware/tools/flash_revc.sh
+# 1. 一键校验并刷入无晶振 Candlelight 固件、自动关闭 PB8-BOOT0（首次配机可加 --setup-system 自动移除 brltty 并安装 udev 规则）
+sudo bash firmware/tools/flash_revc.sh --setup-system
 
 # 2. 拔掉 Type-C 静置 2 秒后重新插入，确认冷启动出现 1a40:0101 / 1d50:606f (can0) / 1a86:7523 (/dev/ttyUSB0)
 
-# 3. 运行板级回环自检（CAN 2.0 + CAN-FD 64B BRS）；TTL/RS232/RS485 接线见 docs/USAGE_GUIDE.md
-sudo python3 -B firmware/tools/self_test.py --all
+# 3. 运行只读 USB 枚举与同板 Hub 拓扑自检（接现场总线安全，无需 root）；双节点 CAN-FD 与 TTL/RS232/RS485 接线见 docs/USAGE_GUIDE.md
+python3 -B firmware/tools/self_test.py --usb
 ```
 
 > 后续升级固件免拆壳：执行 `sudo python3 -B firmware/tools/enter_dfu.py` 并按提示拔插 Type-C 即可回到 `0483:df11`（`slcan` 版串口发送 `*DFU`）。Windows 用户可用 `STM32CubeProgrammer` 烧录 [`firmware/dist/canable_v3_revc_candlelight_hsi.hex`](firmware/dist/canable_v3_revc_candlelight_hsi.hex) 并设 `nSWBOOT0=0, nBOOT0=1`。
@@ -129,9 +132,13 @@ sudo python3 -B firmware/tools/self_test.py --all
 
 ---
 
-## 七、自动化验证复跑（`v3.0.0` / `v2.0.1`）
+## 七、自动化验证复跑（`v4.0.0` / `v3.0.0` / `v2.0.1`）
 
 ```bash
+# 校验 v4.0.0 (Rev D) 单面制造包 SHA-256（43 文件）、BOM/CPL/IPC/Gerber 一致性与 SWD 首刷脚本
+python3 -B v4.0/verify.py
+python3 -B v4.0/boot/test_boot.py
+
 # 校验 v3.0.0 (revC) 制造包 SHA-256、BOM/CPL/IPC/Gerber 一致性与 SWD 首刷脚本
 python3 -B v3.0/verify.py
 python3 -B v3.0/boot/test_boot.py

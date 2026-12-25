@@ -1,15 +1,15 @@
 # USB-CANFD-RS485-RS232-TTL 全流程使用与刷机教程
 
-> **适用对象**：首次拿到 `v3.0.0 / Rev C`（或已装配成品板）的工程师与开发者。本文覆盖**硬件上电前必检、纯 USB DFU 免探针一键烧录、四合一接口接线与 SocketCAN/串口实战、免拆壳固件升级、3D 外壳打印攻丝装配及常见故障排查**。
+> **适用对象**：拿到 **`v4.0.0 / Rev D`（最新单面顶层全功能版）** 或 **`v3.0.0 / Rev C`（双面实测基线）** 的工程师与开发者。本文覆盖**硬件上电前必检、纯 USB DFU 免探针一键烧录、四合一接口接线与 SocketCAN/串口实战、免拆壳固件升级、3D 外壳打印装配及常见故障排查**。
 >
 > **相关文档索引**：
 > - 版本演进与防混料规则：[`../VERSIONS.md`](../VERSIONS.md)
-> - Rev C 硬件说明与生产资料：[`../v3.0/README.md`](../v3.0/README.md)
-> - Rev C 嘉立创 EDA Pro MCP 审查报告：[`INSPECTION_v3.0.md`](INSPECTION_v3.0.md)
+> - 硬件说明与生产资料：[`../v4.0/README.md`](../v4.0/README.md)（`Rev D`）· [`../v3.0/README.md`](../v3.0/README.md)（`Rev C`）
+> - EDA 与裸板审查报告：[`INSPECTION_v4.0.md`](INSPECTION_v4.0.md)（`Rev D`）· [`INSPECTION_v3.0.md`](INSPECTION_v3.0.md)（`Rev C`）
 > - 交互式 1:1 焊接定位图：[`../soldering_map/index.html`](../soldering_map/index.html)
-> - SWD 首刷与工艺级校验说明：[`../v3.0/boot/BOOT.md`](../v3.0/boot/BOOT.md)
+> - SWD 首刷与工艺级校验说明：[`../v4.0/boot/BOOT.md`](../v4.0/boot/BOOT.md) · [`../v3.0/boot/BOOT.md`](../v3.0/boot/BOOT.md)
 > - 固件包与说明：[`../firmware/README.md`](../firmware/README.md) · 固件镜像：[`../firmware/dist/`](../firmware/dist/)（[`SHA256SUMS.txt`](../firmware/dist/SHA256SUMS.txt)）· 刷机工具：[`../firmware/tools/`](../firmware/tools/)
-> - 3D 外壳加工与装配说明：[`../enclosure/README.md`](../enclosure/README.md)
+> - 3D 外壳加工与装配说明：[`../v4.0/enclosure/README.md`](../v4.0/enclosure/README.md)（`Rev D` 5 位拨码）· [`../enclosure/README.md`](../enclosure/README.md)（`Rev C / B.2` 2 位拨码）
 
 ---
 
@@ -17,13 +17,19 @@
 
 ### 1.1 版本定位与代际差异
 
-本教程主面向当前最新硬件 **`v3.0.0 / Rev C`**（已于 **2026-12-21** 完成首件实机四合一全项验证通过）。若你手中是早期版本，请先核对 PCB 丝印并注意兼容性：
+本教程同时覆盖最新单面版 **`v4.0.0 / Rev D`** 与已实测双面版 **`v3.0.0 / Rev C`**。上电与拨码前请**务必核对板面丝印**，尤其注意两代 **`SW4` 拨码开关的 `ON` 方向完全相反**：
 
 | 规范版本 | PCB 丝印 | 核心差异 | 固件 / 壳体兼容性 |
 |---|---|---|---|
-| **`v3.0.0`**（主推） | `REV C` | 主控 `STM32G431CBT6`（**128 KiB Flash**）；隔离电源励至 `IB0505S-2W` + `U39 TPS22919DCKR` 缓启 + 底面预载 `R55–R59`；数字隔离 `U8/U35 = CA-IS3721HS` | 使用本教程及 [`../firmware/dist/`](../firmware/dist/) 定制固件；兼容 `Rev B.2` 同型 3D 外壳（上盖刻字 `C`） |
-| **`v2.0.1`**（备选） | `Rev B.2` | 主控 `STM32G431C8T6`（**64 KiB Flash**）；隔离电源 `TRACO TMR 0511`（无 `U39` 与底面 45 mA 预载）；数字隔离 `ADuM1201CRZ` / `CA-IS3722HS` | **严禁与 `Rev C` 混用 BOM/电源/隔离器**；`C8` 仅 64 KiB Flash，勿直接套用未核对的 `CB` 工程链接产物，详见 [`../v2.0/README.md`](../v2.0/README.md) |
+| **`v4.0.0`**（最新单面） | **`REV D`** | **100% 单面顶层 103 件（底面 0 件，`R55–R59` 移至顶面分散散热）**；`U26=SIT3088EESA`（`1/8 UL`）；`U27=CH340X`（3.3V 原生 `TNOW`）+ `U8=CA-IS3731LN`；**5 位 `SW4=DSHP05TSGET`（`ON` 朝右侧 `CN7`！第 5 位切断 485 发送）** | 共用 [`../firmware/dist/`](../firmware/dist/) 定制固件；必须使用专属外壳 [`../v4.0/enclosure/`](../v4.0/enclosure/README.md)（5 位拨码窗） |
+| **`v3.0.0`**（实测通过） | `REV C` | 双面 92 件（顶 79 + 底 13，底面含 `R55–R59`）；`U26=SP485EEN` + `Q7`；`U27=CH340C` + `U24`；`U8/U35=CA-IS3721HS`；**2 位 `SW4=TDA02H0SB1R`（`ON` 朝左侧 `USB`！）** | 共用 [`../firmware/dist/`](../firmware/dist/) 定制固件；使用根目录 [`../enclosure/`](../enclosure/README.md) 外壳 |
+| **`v2.0.1`**（备选） | `Rev B.2` | 主控 `STM32G431C8T6`（**64 KiB Flash**）；隔离电源 `TRACO TMR 0511`（无 `U39` 与底面 45 mA 预载）；数字隔离 `ADuM1201CRZ` / `CA-IS3722HS` | **严禁与 `Rev C/D` 混用 BOM/电源/隔离器**；`C8` 仅 64 KiB Flash，详见 [`../v2.0/README.md`](../v2.0/README.md) |
 | `v1.0.0` | `Rev A` | `B0505S-1W` 非稳压、早期布局与串口拨码 | **已废弃归档**，不兼容现版外壳与新刷机流程 |
+
+> [!WARNING]
+> **`Rev D` 与 `Rev C` 的 `SW4` 拨码方向相反，操作前请先看清位数与板面 `ON` 标注！**
+> - **`v4.0.0 / Rev D`（5 位 `DSHP05TSGET`）**：顶视 USB 在左、`CN7` 在右时，**向右（朝 `CN7`）为 `ON`**，向左（朝 `USB`）为 `OFF`（自上而下：`1=CAN 120Ω`, `2=485 120Ω`, `3=485A 470Ω 上拉`, `4=485B 470Ω 下拉`, **`5=485 TX 发送使能`**；被动高阻只读监听时将 `2/3/4/5` 全拨至左侧 `OFF`）。
+> - **`v3.0.0 / Rev C` & `v2.0.1`（2 位 `TDA02H0SB1R`）**：顶视 USB 在左时，**向左（朝 `USB`）为 `ON`**，向右（朝 `CN7`）为 `OFF`（`1=CAN 120Ω`, `2=485 120Ω`）。
 
 ### 1.2 单 Type-C 双通道硬件架构
 
@@ -50,12 +56,13 @@
    - 万用表打到高阻档（`20 MΩ` 或自动量程），红黑表笔分别测量 **`CN7.10 (GND)`** 与 **`CN7.7 (AGND)`**。
    - **合格判据**：阻值应 **`> 10 MΩ`**（开路/兆欧级）。若出现几欧姆或蜂鸣导通，说明隔离带存在连锡或跨接错误（常见原因为 `U8`/`U35`/`U37` 脚位焊反或锡珠），**严禁上电**。
 2. **拨码开关 `SW4` 预置 `OFF`**
-   - 找到顶面蓝色两位拨码开关 `SW4`，上电前将 **`1`（CAN）与 `2`（RS485）两个拨位均拨至 `OFF`（远离 USB Type-C 座的一侧）**，避免空载测试时接入不必要的终端负载。
+   - **`v4.0.0 / Rev D`（5 位 `SW4`）**：将 `1`–`5` 全部拨至**左侧 `OFF`（朝 USB Type-C 方向，远离 `CN7`）**；
+   - **`v3.0.0 / Rev C`（2 位 `SW4`）**：将 `1`（CAN）与 `2`（RS485）均拨至**右侧 `OFF`（远离 USB Type-C 方向）**，避免空载测试时接入不必要的终端或偏置负载。
 3. **限流上电复核 `VCC / 3.3V` 与隔离侧 `A5V`**
-   - 建议使用带限流（`500 mA`）的 USB 电流表或可调电源首次上电，空载总电流约 `180 mA`（含预载）：
+   - 建议使用带限流（`500 mA`）的 USB 电流表或可调电源首次上电，空载总电流约 `170–180 mA`（含预载）：
      - 测量 **`TP1.1 (VCC)`** 对 **`TP1.4 / CN7.10 (GND)`**：应稳定在 **`3.25–3.35 V`**；
      - 测量隔离侧 **`A5V`**（如 `U4.3` 或 `C41` 正端）对 **`CN7.7 (AGND)`**：应稳定在 **`4.75–5.25 V`**；
-     - **底面 5 颗预载电阻必检**：翻转检查底面 **`R55–R58 = 470 Ω`**（4 颗）与最左侧 **`R59 = 2.2 kΩ`**（1 颗）均已焊好且无虚焊。五颗并联阻值约 `111.54 Ω`（消耗约 `44.83 mA`），用于满足励至 `IB0505S-2W`（`U37`）`≥ 40 mA` 的最小稳压负载要求；漏焊会导致 `A5V` 空载漂高，损坏后级或引发 `SP485E` 异常。
+     - **5 颗预载电阻必检**（**`Rev D` 位于顶面 `U20/U26` 附近分散布置；`Rev C` 位于底面**）：检查 **`R55–R58 = 470 Ω`**（4 颗）与 **`R59 = 2.2 kΩ`**（1 颗）均已焊好且无虚焊。五颗并联阻值约 `111.54 Ω`（消耗约 `44.83 mA`），用于满足励至 `IB0505S-2W`（`U37`）`≥ 40 mA` 的最小稳压负载要求；漏焊会导致 `A5V` 空载漂高。
 
 ---
 
@@ -79,15 +86,16 @@
 将空白板通过 Type-C 接入 Linux 主机，先确认 `lsusb` 中出现 **`0483:df11`**（STMicroelectronics STM Device in DFU Mode）。随后在**仓库根目录**执行：
 
 ```bash
-sudo bash firmware/tools/flash_revc.sh
+# 默认仅刷写固件并关闭 BOOT0（不改系统包与 udev）；首次在新电脑上配环境可追加 --setup-system
+sudo bash firmware/tools/flash_revc.sh --setup-system
 ```
 
-[`../firmware/tools/flash_revc.sh`](../firmware/tools/flash_revc.sh) 会全自动完成以下步骤：
+[`../firmware/tools/flash_revc.sh`](../firmware/tools/flash_revc.sh) 会按以下步骤执行：
 1. **安装 `dfu-util`**：若未安装则自动运行 `apt-get install -y dfu-util`（必要时先 `apt-get update`）。
-2. **解除 `brltty` 对 `CH340C` 的占用**：Ubuntu 桌面版默认预装盲文终端守护进程 `brltty`，它会强行劫持 `1a86:7523` 导致 `/dev/ttyUSB0` 消失；脚本检测已安装时自动执行 `apt-get remove -y brltty`。
-3. **安装 udev 免权限规则**：将 [`../firmware/tools/99-canable-revc.rules`](../firmware/tools/99-canable-revc.rules) 安装到 `/etc/udev/rules.d/99-canable-revc.rules` 并重载规则（为 `0483:df11` 与 `1d50:606f` 赋予 `MODE="0666", TAG+="uaccess"`）。
+2. **（仅传入 `--setup-system` 时）解除 `brltty` 对 `CH340` 的占用**：Ubuntu 桌面版默认预装盲文终端守护进程 `brltty`，它会劫持 `1a86:7523` 导致 `/dev/ttyUSB0` 消失；未传 `--setup-system` 时仅打印提示而不自动卸载系统包。
+3. **（仅传入 `--setup-system` 时）安装 udev 免权限规则**：将 [`../firmware/tools/99-canable-revc.rules`](../firmware/tools/99-canable-revc.rules) 安装到 `/etc/udev/rules.d/99-canable-revc.rules` 并重载规则（为 `0483:df11`、`1d50:606f`、`16d0:117e` 与 `1a86:7523` 赋予 `MODE="0666", TAG+="uaccess"`）。
 4. **校验固件完整性**：对照 [`../firmware/dist/SHA256SUMS.txt`](../firmware/dist/SHA256SUMS.txt) 校验 `canable_v3_revc_candlelight_hsi.bin` 的 SHA-256 摘要。
-5. **USB DFU 烧录并跳转 Flash**：等待检测到 `0483:df11 (@Internal Flash)` 后，执行：
+5. **单目标 DFU 校验与烧录跳转 Flash**：等待检测到唯一一台 `0483:df11 (@Internal Flash)`（若同时接入多台 DFU 设备则立即拒绝并退出，防止误刷其他板卡）后，执行：
    ```bash
    dfu-util -d 0483:df11 -c 1 -i 0 -a 0 -s 0x08000000:leave -D firmware/dist/canable_v3_revc_candlelight_hsi.bin
    ```
@@ -143,7 +151,7 @@ ip link show can0
   ```bash
   sudo bash firmware/tools/flash_revc.sh slcan
   ```
-  > **提示**：`slcan` 固件本身不提供 Candlelight 的 USB Option Bytes 配置指令，因此**强烈建议先刷一次 `candlelight`** 让 `disable_boot0.py` 自动写入 `nSWBOOT0=0, nBOOT0=1`，再用 `sudo python3 -B firmware/tools/enter_dfu.py` 拔插重进 DFU 后执行 `sudo bash firmware/tools/flash_revc.sh slcan`。
+  > **提示**：`slcan` 固件本身内置 `*Boot0:Off` 与 `*Boot0:?` 串口指令（`115200 8N1`），无需先刷 `candlelight` 再绕路切换；事实上通过 `enter_dfu.py` 或 `*DFU` 进入 DFU 时固件会重新启用 `BOOT0`。刷完 `slcan` 后请直接向 `/dev/ttyACM0` 发送 `*Boot0:Off\r` 并用 `*Boot0:?\r` 确认返回 `+0\r`，再拔插 Type-C 静置 2 秒验证重启不回落 DFU。
 - **ST-LINK 5 点 SWD 兜底方案**：若板子因意外操作（如误写保护、时钟配置损坏）导致无法枚举 USB DFU，可通过顶面 `TP1` 五点测试焊盘（自左至右：`1=VCC 3.3V 参考`, `2=SWDIO`, `3=SWCLK`, `4=GND`, `5=NRST`，支持 `connect under reset`）连接 ST-LINK 烧录并核验选项字节。完整工艺级操作与读回校验脚本见 [`../v3.0/boot/BOOT.md`](../v3.0/boot/BOOT.md)。
 
 ---
@@ -186,8 +194,9 @@ ip link show can0
    sudo apt-get update && sudo apt-get install -y can-utils
    ```
 2. **终端电阻开关 `SW4` 设置**：
-   - PCB 顶视、USB 在左时，**`ON` 朝向 USB 方向**。
-   - **`SW4` 下排拨位 `1`** 控制 CAN 总线 `120 Ω` 终端电阻（`R45`）：**仅当本板位于 CAN 总线物理末端且该端无其他终端电阻时拨至 `ON`**；接入已有两个终端电阻的总线中间节点时务必保持 `OFF`。
+   - **`v4.0.0 / Rev D`（5 位 `SW4`）**：PCB 顶视、USB 在左时，**`ON` 朝右侧 `CN7` 方向**（最上方拨位 `1` 控制 CAN `120 Ω` `R45`）。
+   - **`v3.0.0 / Rev C`（2 位 `SW4`）**：PCB 顶视、USB 在左时，**`ON` 朝左侧 USB 方向**（下排拨位 `1` 控制 CAN `120 Ω` `R45`）。
+   - **仅当本板位于 CAN 总线物理末端且该端无其他终端电阻时将拨位 `1` 拨至 `ON`**；接入已有两个终端电阻的总线中间节点时务必保持 `OFF`。
 3. **配置 `can0` 速率并拉起网卡**：
    - **经典 CAN 2.0（500 kbps，采样点 80%）**：
      ```bash
@@ -220,7 +229,7 @@ ip link show can0
    ```
 
 > [!TIP]
-> - **单机测试 vs 双机测试**：若没有连接第二个正常工作的 CAN 节点提供显性应答（ACK），直接向外发帧会报 `No ACK` 并使控制器进入 Error Passive / Bus-Off。**手头只有一块板时**，可在 `ip link set` 中追加 `loopback on` 进行控制器内部自环（`self_test.py --can` 即采用此模式）。
+> - **单机测试 vs 双机测试**：若没有连接第二个正常工作的 CAN 节点提供显性应答（ACK），直接向外发帧会报 `No ACK` 并使控制器进入 Error Passive / Bus-Off。**手头只有一块板或接入现场 CAN 总线做自检时**，必须同时设置 **`loopback on listen-only on`** 进入静默内部回环（`FDCAN_MODE_INTERNAL_LOOPBACK`，不发 ACK 也不向外发帧；新版 `self_test.py --can` 默认即采用此模式并在结束后保持 `can0 DOWN`）。若只设 `loopback on` 而不设 `listen-only on`，控制器会走外部回环并实际向 `CANH/CANL` 发送 `0x123`/`0x321`（且 `Rev D` 的 `SW4.5` 仅闭锁 `RS-485` 发送，**不闭锁 `CAN` 发送**）。
 > - **Windows 上位机**：刷 `Candlelight` 固件后可直接使用开源软件 **`cangaroo`**，选择 `Candlelight` 接口并设定与 Linux 相同的仲裁/数据波特率及采样点即可收发 CAN 2.0 / CAN-FD 帧。
 
 ### 4.4 串口三选一实战（Linux `/dev/ttyUSB0` / Windows `COMx`）
@@ -230,27 +239,35 @@ ip link show can0
    - **电压约束**：板载电平转换芯片 `TXS0102DCUR`（`U24`）固定为 **`3.3 V`**。**严禁直连 5V UART 或 1.8V 器件**（接 1.8V 器件会灌流损坏对方 IO，接 5V 器件存在过压风险）。
 2. **隔离 RS232（接工控屏 / 仪表的 DB9 串口）**
    - 接线：`CN7.5 (232_RX) ↔ 对端 232_TX`（标准 DB9 公头为 3 脚，母头为 2 脚，请先核对交叉），`CN7.6 (232_TX) ↔ 对端 232_RX`，`CN7.7 (AGND) ↔ 对端 SGND`（DB9 为 5 脚）。
-3. **隔离 RS485（工业传感器 / PLC / 电机驱动）**
-   - 接线：`CN7.3 (485A) ↔ 对端 A (+)`，`CN7.4 (485B) ↔ 对端 B (-)`，建议同时连接 `CN7.7 (AGND) ↔ 对端参考地` 以抑制长线共模漂移。
-   - **自动方向收发**：板上通过 `Q7` 硬件电路自动控制 `SP485EEN` 的 `DE/RE#` 方向，主机串口软件无需控制 `RTS/DTR`。
-   - **终端电阻 `SW4`**：**`SW4` 上排拨位 `2`** 朝 USB 方向为 `ON`（接入 `120 Ω` `R40`）。注意板载 `R41/R42`（`470 Ω`）失效保护偏置电阻常接，若接入已内置强偏置的多机总线请确认总偏置负载。
+3. **隔离 RS485（工业传感器 / PLC / 电机驱动 / 中央空调总线抓包）**
+   - 接线：`CN7.3 (485A) ↔ 对端 A (+)`，`CN7.4 (485B) ↔ 对端 B (-)`，工业现场建议连接 `CN7.7 (AGND) ↔ 对端参考地` 以抑制长线共模漂移（首次被动监听未知总线可暂悬空 `AGND`）。
+   - **自动方向收发**：`Rev D` 通过 `CH340X` 原生 `TNOW`（经 `CA-IS3731LN` 隔离 + `SW4.5` 发送使能开关）控制 `SIT3088EESA`；`Rev C` 通过 `Q7` 电路自动控制 `SP485EEN`，主机串口软件均无需控制 `RTS/DTR`。
+   - **拨码开关 `SW4`**：
+     - **`v4.0.0 / Rev D`（5 位 `SW4`，`ON` 朝右侧 `CN7`）**：拨位 `2` 控制 `120 Ω` 终端（`R40`），拨位 `3/4` 独立控制 `485A/485B` 的 `470 Ω` 上下拉偏置（`R42/R41`），**拨位 `5` 为硬件发送使能**（**被动高阻只读监听已有偏置总线如三星中央空调 `F1/F2` 时，务必将 `2/3/4/5` 全拨至左侧 `OFF`**；正常双向通信将 `5` 拨至右侧 `ON`）。
+     - **`v3.0.0 / Rev C`（2 位 `SW4`，`ON` 朝左侧 `USB`）**：上排拨位 `2` 控制 `120 Ω` 终端（`R40`）；板载 `R41/R42`（`470 Ω`）常接且无硬件 TX 闭锁开关。
 
 ### 4.5 一键硬件四合一自检脚本
 
 仓库提供了零外部复杂依赖的自检脚本 [`../firmware/tools/self_test.py`](../firmware/tools/self_test.py)（串口测试需 `pyserial`）：
 
 ```bash
-# 1. USB 全设备枚举 + SocketCAN CAN 2.0 (8B) & CAN-FD + BRS (64B) 内部回环
-sudo python3 -B firmware/tools/self_test.py --all
+# 0. 接现场总线时最安全：仅做只读 USB 枚举与同板 SL2.1A Hub 拓扑检查（支持 Candlelight 1d50:606f 与 Slcan 16d0:117e，无需 root，零总线动作）
+python3 -B firmware/tools/self_test.py --usb
 
-# 2. 3.3V TTL 回环自检（用杜邦线短接 CN7.8 <-> CN7.9，其余串口端子悬空）
+# 1. USB 枚举 + 默认静默检查（Linux 6.8+ gs_usb 只听模式不启动发送队列，默认执行 0 次 ip 调用并返回 PARTIAL / 退出码 2，绝不碰在线总线）
+python3 -B firmware/tools/self_test.py --all
+
+# 1b. 可选外部回环（会向 CANH/CANL 实际发出 0x123/0x321！必须先断开现场 CAN 总线且网卡处于 DOWN 状态；Rev D 的 SW4.5 不闭锁 CAN 发送！）
+sudo python3 -B firmware/tools/self_test.py --can --external-loopback
+
+# 2. 3.3V TTL 回环自检（断开现场总线后短接 CN7.8 <-> CN7.9，其余串口端子悬空）
 python3 -B firmware/tools/self_test.py --uart /dev/ttyUSB0
 
 # 3. 隔离 RS232 回环自检（拔掉 TTL 短接线，改短接 CN7.5 <-> CN7.6）
 python3 -B firmware/tools/self_test.py --uart /dev/ttyUSB0
 ```
 
-> 自检脚本会在 `115200 bps` 与 `921600 bps`（8N1）下发送 ASCII、全 `0x00–0xFF` 字节流与 `0x55/0xAA` 交错帧并逐字节比对；完成后请拆掉短接线。
+> 自检脚本默认仅以 `115200 bps`（8N1）发送 ASCII、全 `0x00–0xFF` 字节流与 `0x55/0xAA` 交错帧并逐字节比对（匹配 `SP3232EN-L` 规格保证 `120 kbps` / 典型 `235 kbps`）；如需对 `TTL` 做高速压力测试，可显式追加 `--high-baud`（增加 `921600 bps`）或 `--baud 921600`。完成后请拆掉短接线。
 
 ---
 
@@ -270,7 +287,9 @@ python3 -B firmware/tools/self_test.py --uart /dev/ttyUSB0
 
 ## 六、3D 打印外壳打印、攻丝与装配指南
 
-> 完整 CAD 尺寸、间隙复核与重建方法详见 [`../enclosure/README.md`](../enclosure/README.md)（`v3.3.0` 外形尺寸为 **`84.8 × 54.3 × 21.4 mm`**，紧致双阶梯 Type-C 开口 `0.35 mm` 间隙 + `CN7` `0.35–0.40 mm` 贴合窗，与 `v2.0 / Rev B.2` 通用，**不兼容 `v1.0.0 / Rev A`**）。
+> 完整 CAD 尺寸、间隙复核与重建方法请按硬件版本选择（**严禁混用 5 位与 2 位拨码上盖**）：
+> - **`v4.0.0 / Rev D`（5 位 `SW4`、单面顶层 PCB）**：详见 [`../v4.0/enclosure/README.md`](../v4.0/enclosure/README.md)（外廓 **`85.4 × 54.9 × 21.4 mm`**，平齐零悬垂外壁、`0.50 mm` FDM 胶囊阴刻 `V4.0` + `SW4 ON>` 面板，支持 **`4 × PB2.6 × 12 mm` 平尾自攻螺丝免攻丝**或 `4 × M2.5 × 12 mm` 尼龙螺钉）。
+> - **`v3.0.0 / Rev C` & `v2.0.1 / Rev B.2`（2 位 `SW4`、双面 PCB）**：详见 [`../enclosure/README.md`](../enclosure/README.md)（`v3.4.1` 平齐外壁版 **`85.4 × 54.9 × 21.4 mm`**，**不兼容 `v1.0.0 / Rev A`**）。
 
 1. **耗材与打印朝向**
    - 必须使用 **PETG、PLA 或 ABS 等非导电绝缘材料**（严禁金属打印或含碳纤导电耗材）。
@@ -294,5 +313,5 @@ python3 -B firmware/tools/self_test.py --uart /dev/ttyUSB0
 | **`lsusb` 能看到 `1a86:7523` (CH340C)，但系统里没有 `/dev/ttyUSB0`** | Ubuntu 预装的 `brltty` 服务劫持了 CH340 串口设备 | 运行 `sudo apt-get remove -y brltty`（`flash_revc.sh` 已自动处理），然后重新拔插 USB |
 | **运行 `Candlelight.py` 报 `undefined symbol: libusb_get_device_string` 或要求 `libusb 1.0.30`** | Ubuntu 22.04 默认 `libusb-1.0-0` 版本为 `1.0.25`，低于 Elmue 上游示例要求 | 直接使用本仓库 `firmware/tools/disable_boot0.py` 与 `enter_dfu.py`（已内置 `libusb < 1.0.30` 兼容垫片，无需升级系统库） |
 | **串口完全无响应、收不到回环或接收乱码** | ① 未遵守串口互斥（另一路 RS485/232/TTL 接了设备拉低了与门输入）；② `RX/TX` 接反；③ TTL 误接了 `CN7.7 (AGND)` 而非 `CN7.10 (GND)` | 拔掉另外两路串口上的所有导线（包括闲置 485 总线）；核对 `RX↔TX` 交叉及地线分域（TTL 用 `10 GND`，232/485 用 `7 AGND`） |
-| **CAN 发不出帧、`candump` 无输出或网卡进入 `BUS-OFF`** | ① 总线上没有第二个开启 ACK 的正常 CAN 节点；② `can0` 未配置 `fd on` / 采样点与对端不一致；③ `CANH/CANL` 接反或末端缺失 `120 Ω` 终端 | 单机自测请用 `loopback on` 或 `self_test.py --can`；双机互联核对 `CANH-CANH`/`CANL-CANL`、相同仲裁/数据速率及 `SW4.1` 终端设置；`BUS-OFF` 后执行 `ip link set can0 down && ip link set can0 up` 恢复 |
+| **CAN 发不出帧、`candump` 无输出或网卡进入 `BUS-OFF`** | ① 总线上没有第二个开启 ACK 的正常 CAN 节点；② `can0` 未配置 `fd on` / 采样点与对端不一致；③ `CANH/CANL` 接反或末端缺失 `120 Ω` 终端 | 接现场总线只做枚举请用 `self_test.py --usb`；单机自测必须同时设 **`loopback on listen-only on`**（仅设 `loopback on` 会触发外部回环并向 `CANH/CANL` 发帧；注意 Linux 6.8 `gs_usb` 在只听模式下会跳过启动发送队列，完整收发验收请断开现场总线后用 `--can --external-loopback` 或双节点）；双机互联核对 `CANH-CANH`/`CANL-CANL`、相同仲裁/数据速率及 `SW4.1` 终端设置；`BUS-OFF` 后执行 `ip link set can0 down && ip link set can0 up` 恢复 |
 | **`dfu-util` 报 `Error during download get_status`（退出码 `74`）** | `dfu-util 0.9` 下使用 `:leave` 后，`STM32G431` 立即复位跳入 Flash 执行，导致最后一次状态查询超时 | 只要上方已打印 **`File downloaded successfully`** 即表示写入成功；`flash_revc.sh` 已自动识别并继续关闭 `BOOT0`。若是手动执行 `dfu-util`，随后补跑 `sudo python3 -B firmware/tools/disable_boot0.py` 后拔插静置 2 秒即可 |

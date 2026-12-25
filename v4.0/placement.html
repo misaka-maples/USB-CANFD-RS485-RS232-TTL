@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CANable Rev D · 焊接定位 (v4.0.0)</title>
+<style>
+*{box-sizing:border-box}body{max-width:1260px;margin:auto;padding:16px;font:15px/1.55 system-ui,sans-serif;color:#13343e;background:#edf3f3}
+header,form,nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header{justify-content:space-between}h1{font-size:21px;margin:0}small{color:#526872}
+button,input{font:inherit;cursor:pointer;border:1px solid #c0d3d4;background:white;color:inherit;border-radius:7px;padding:5px 12px}button:hover{border-color:#078485}button.active,button[type=submit]{background:#006669;color:white;border-color:#006669}input{cursor:text;width:150px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 295px;gap:14px;margin:12px 0}section,aside,footer{background:white;border-radius:12px;padding:14px}section{min-width:0}nav{margin-bottom:10px}
+#board{position:relative;aspect-ratio:1640/1030}img{display:block;width:100%;height:100%;border-radius:7px}
+.dot,#pin{position:absolute;transform:translate(-50%,-50%);border-radius:50%;padding:0;width:2.1%;height:auto;aspect-ratio:1;border:1px solid #fff9;background:#00dff852;box-shadow:0 0 2px #123}
+.dot:hover,.dot:focus,.dot.on{background:#ff375f73;border:2px solid #fff;box-shadow:0 0 0 3px #ff174a,0 0 0 5px #0008;z-index:2}
+#pin{left:44.585366%;top:16.462136%;background:#ffe672;color:#131a20;text-align:center;font:bold 13px/19px monospace;width:19px;z-index:3;pointer-events:none}
+#detail{margin-top:10px;overflow-wrap:anywhere}#detail b{color:#006669;font-size:18px}#note{color:#9d420d;font-weight:600}
+#list{max-height:610px;overflow:auto;margin-top:6px;display:grid;grid-template-columns:repeat(4,1fr);gap:4px}#list button{padding:5px 0;font:600 14px/1.6 monospace}#msg{color:#a53c19}footer{padding:10px 14px}footer b{color:#9d420d}
+@media(max-width:810px){body{padding:8px}main{grid-template-columns:100%;gap:9px}#list{max-height:165px;grid-template-columns:repeat(auto-fill,minmax(52px,1fr))}section,aside{padding:10px}.dot.on{border-width:1px}}
+</style>
+<header><h1>CANable Rev D · 焊接定位 (v4.0.0 单面顶层版)</h1><form id="find"><input id="query" type="search" placeholder="输入位号，如 SW4" aria-label="输入位号" autocomplete="off" required><button type="submit">定位</button><span id="msg" role="status"></span></form></header>
+<main><section><nav><button id="top">正面</button><button id="bot">背面（无元件）</button><small id="legend"></small></nav>
+<div id="board"><img id="photo" alt="PCB 图，需与 fab 目录一同保存"><div id="dots"></div><span id="pin" hidden>1</span></div>
+<div id="detail" aria-live="polite"></div><div id="note"></div></section>
+<aside><strong>实装位号（103 颗全在正面）</strong><div id="list"></div></aside></main>
+<footer><b>单面贴装</b>　v4.0.0（Rev D）103 颗实装元件全部位于顶面（Top），背面 0 元件、无钢网。R55–R58 为 470 Ω（C23179），R59 为 2.2 kΩ（C4190），C69 为 U39.1/2 就近去耦 1 µF（C15849）。<br>
+<b>关键变化</b>　U26=SIT3088EESA（C601074，1/8 单位负载）；U27=CH340X（C3035748，3.3V 原生 TNOW）；U8=CA-IS3731LN（C428886，3 通道隔离）；SW4=DSHP05TSGET（C54955，5 位拨码，ON 朝右/CN7）；U32/U33=74LVC1G08GW,125（C12512，Ioff 防反灌）；D20=1N4148WS（C909968）。<br>
+<b>不装</b>　X3、C51、C52（内部时钟）；TP1 仅保留 SWD 测试焊盘，不焊排针。<b>方向</b>　U37 黄色 1 标在 ISO_IN 端；D18（SMF5.0A）与 D20（1N4148WS）阴极色环均朝左；D15 单脚朝右（串联飞越），D19 单脚朝左（紧靠 CN7.8/9）。</footer>
+<script id="parts" type="application/json">{"C28":["100nF","C14663","C0603","CC0603KRX7R9BB104","T",28.956,-17.399],"C31":["4.7uF","C19666","C0603","CL10A475KO8NNNC","T",19.685,17.089],"C32":["100nF","C14663","C0603","CC0603KRX7R9BB104","T",36.576,5.969],"C33":["100nF","C14663","C0603","CC0603KRX7R9BB104","T",28.067,10.668],"C34":["100nF","C14663","C0603","CC0603KRX7R9BB104","T",23.1,4.2],"C35":["10uF","C19702","C0603","CL10A106KP8NNNC","T",54.2,0.35],"C36":["100nF","C14663","C0603","CC0603KRX7R9BB104","T",43.434,5.969],"C38":["100nF","C14663","C0603","CC0603KRX7R9BB104","T",44.831,-11.684],"C39":["100nF","C14663","C0603","CC0603KRX7R9BB104","T",64.897,11.806],"C40":["100nF","C14663","C0603","CC0603KRX7R9BB104","T",64.897,8.128],"C41":["10uF","C19702","C0603","CL10A106KP8NNNC","T",53.47,4.0],"C42":["100nF","C14663","C0603","CC0603KRX7R9BB104","T",64.897,13.646],"C43":["100nF","C14663","C0603","CC0603KRX7R9BB104","T",64.897,9.967],"C44":["100nF","C14663","C0603","CC0603KRX7R9BB104","T",17.907,17.089],"C45":["100nF","C14663","C0603","CC0603KRX7R9BB104","T",28.321,17.145],"C46":["10uF","C19702","C0603","CL10A106KP8NNNC","T",31.242,11.532],"C47":["100nF","C14663","C0603","CC0603KRX7R9BB104","T",8.9,-6.9],"C48":["100nF","C14663","C0603","CC0603KRX7R9BB104","T",52.578,-12.446],"C49":["100nF","C14663","C0603","CC0603KRX7R9BB104","T",20.32,-17.094],"C50":["100nF","C14663","C0603","CC0603KRX7R9BB104","T",25.019,-17.399],"C53":["10uF","C19702","C0603","CL10A106KP8NNNC","T",32.2,9.65],"C54":["4.7uF","C19666","C0603","CL10A475KO8NNNC","T",10.46,-3.5],"C55":["4.7uF","C19666","C0603","CL10A475KO8NNNC","T",10.46,-6.6],"C56":["10uF","C19702","C0603","CL10A106KP8NNNC","T",17.2,-16.0],"C57":["100nF","C14663","C0603","CC0603KRX7R9BB104","T",23.6,-3.1],"C58":["100nF","C14663","C0603","CC0603KRX7R9BB104","T",20.9,-3.1],"C59":["4.7uF","C19666","C0603","CL10A475KO8NNNC","T",31.242,13.589],"C60":["10uF","C19702","C0603","CL10A106KP8NNNC","T",44.7,8.0],"C61":["4.7uF","C19666","C0603","CL10A475KO8NNNC","T",11.8,-16.55],"C62":["100nF","C14663","C0603","CC0603KRX7R9BB104","T",15.5,16.8],"C63":["100nF","C14663","C0603","CC0603KRX7R9BB104","T",34.4,-14.35],"C64":["100nF","C14663","C0603","CC0603KRX7R9BB104","T",54.2,-1.35],"C65":["10nF","C57112","C0603","0603B103K500NT","T",27.0,-3.6],"C66":["1uF","C15849","C0603","CL10A105KB8NNNC","T",28.7,-3.6],"C67":["100nF","C14663","C0603","CC0603KRX7R9BB104","T",27.0,-0.6],"C68":["1uF","C15849","C0603","CL10A105KB8NNNC","T",28.7,-0.6],"C69":["1uF","C15849","C0603","CL10A105KB8NNNC","T",30.4,19.65],"CN7":["DB2ERC-3.5-10P-GN","C430562","CONN-TH_10P-P3.50_DB2ERC-3.5-10P-GN","DB2ERC-3.5-10P-GN","T",75.0,0.0],"D13":["ESDSLC5V0T2-TP","C668931","SOT-23-3_L2.9-W1.3-P1.90-LS2.4-BR","ESDSLC5V0T2-TP","T",11.938,-9.906],"D14":["ESDSLC5V0T2-TP","C668931","SOT-23-3_L2.9-W1.3-P1.90-LS2.4-BR","ESDSLC5V0T2-TP","T",15.494,5.588],"D15":["ESDSLC5V0T2-TP","C668931","SOT-23-3_L2.9-W1.3-P1.90-LS2.4-BR","ESDSLC5V0T2-TP","T",9.2,0.9],"D16":["PESD15VL2BT,215","C38838","SOT-23-3_L2.9-W1.3-P1.90-LS2.4-BR","PESD15VL2BT,215","T",69.469,0.0],"D17":["SM712","C293966","SOT-23_L2.9-W1.3-P1.90-LS2.4-BR","SM712","T",69.25,-7.05],"D18":["SMF5.0A","C151296","SOD-123F_L2.8-W1.8-LS3.7-RD","SMF5.0A","T",4.0,-9.6],"D19":["ESDSLC5V0T2-TP","C668931","SOT-23-3_L2.9-W1.3-P1.90-LS2.4-BR","ESDSLC5V0T2-TP","T",70.4,10.5],"D20":["1N4148WS","C909968","SOD-323_L1.8-W1.3-LS2.5-RD","1N4148WS","T",26.8,20.6],"D6":["PESD1CAN","C2977575","SOT-23-3_L2.9-W1.3-P1.90-LS2.4-BL-2","PESD1CAN","T",67.945,-13.97],"F1":["JK-nSMD050-30","C720075","F1206","JK-nSMD050-30","T",4.953,-7.112],"F2":["JK-nSMD050-30","C720075","F1206","JK-nSMD050-30","T",71.75,-4.7],"F3":["JK-nSMD050-30","C720075","F1206","JK-nSMD050-30","T",71.75,-9.4],"J1":["TYPE-C-31-M-12","C165948","USB-C_SMD-TYPE-C-31-M-12","TYPE-C-31-M-12","T",4.0,0.0],"LED10":["KT-0603R","C2286","LED0603-RD","KT-0603R","T",3.175,-12.446],"LED11":["KT-0603R","C2286","LED0603-RD","KT-0603R","T",3.175,-14.478],"LED8":["KT-0603R","C2286","LED0603-RD","KT-0603R","T",3.175,12.446],"LED9":["KT-0603R","C2286","LED0603-RD","KT-0603R","T",3.175,14.478],"Q5":["S8550","C364313","SOT-23-3_L2.9-W1.3-P0.95-LS2.4-BR","S8550","T",9.652,11.811],"Q6":["S8550","C364313","SOT-23-3_L2.9-W1.3-P0.95-LS2.4-BR","S8550","T",9.652,14.986],"R1":["5.1K","C23186","R0603","0603WAF5101T5E","T",8.6,4.1],"R14":["22R","C23345","R0603","0603WAF220JT5E","T",15.24,-9.144],"R15":["22R","C23345","R0603","0603WAF220JT5E","T",15.24,-10.668],"R18":["10K","C25804","R0603","0603WAF1002T5E","T",31.369,-16.637],"R19":["1K","C21190","R0603","0603WAF1001T5E","T",6.223,-12.446],"R2":["5.1K","C23186","R0603","0603WAF5101T5E","T",8.6,-4.1],"R20":["1K","C21190","R0603","0603WAF1001T5E","T",6.223,-14.478],"R25":["10K","C25804","R0603","0603WAF1002T5E","T",26.416,17.145],"R28":["1K","C21190","R0603","0603WAF1001T5E","T",6.22,12.45],"R29":["4.7K","C23162","R0603","0603WAF4701T5E","T",12.95,10.8],"R30":["1K","C21190","R0603","0603WAF1001T5E","T",6.22,14.48],"R31":["4.7K","C23162","R0603","0603WAF4701T5E","T",12.95,13.97],"R32":["100R","C22775","R0603","0603WAF1000T5E","T",64.953,17.018],"R33":["100R","C22775","R0603","0603WAF1000T5E","T",64.953,15.385],"R34":["10K","C25804","R0603","0603WAF1002T5E","T",46.99,-1.143],"R38":["22R","C23345","R0603","0603WAF220JT5E","T",56.9,-4.57],"R39":["22R","C23345","R0603","0603WAF220JT5E","T",56.9,-5.84],"R40":["120R","C22787","R0603","0603WAF1200T5E","T",63.25,-2.2],"R41":["470R","C23179","R0603","0603WAF4700T5E","T",56.9,-3.3],"R42":["470R","C23179","R0603","0603WAF4700T5E","T",56.9,-7.11],"R44":["10K","C25804","R0603","0603WAF1002T5E","T",55.88,-12.446],"R45":["120R","C22787","R0603","0603WAF1200T5E","T",63.25,-16.8],"R54":["10K","C25804","R0603","0603WAF1002T5E","T",46.8,-4.2],"R55":["470R","C23179","R0603","0603WAF4700T5E","T",46.2,5.2],"R56":["470R","C23179","R0603","0603WAF4700T5E","T",48.8,5.2],"R57":["470R","C23179","R0603","0603WAF4700T5E","T",51.4,5.2],"R58":["470R","C23179","R0603","0603WAF4700T5E","T",48.2,-8.7],"R59":["2.2K","C4190","R0603","0603WAF2201T5E","T",48.2,-11.3],"R60":["100R","C22775","R0603","0603WAF1000T5E","T",23.0,19.2],"R61":["100R","C22775","R0603","0603WAF1000T5E","T",23.0,21.0],"R62":["10K","C25804","R0603","0603WAF1002T5E","T",23.0,17.4],"SW4":["DSHP05TSGET","C54955","SW-SMD_10P_DSHP05TSGET","DSHP05TSGET","T",62.95,-9.14],"U17":["ME6211C33M5G-N","C82942","SOT-23-5_L2.9-W1.6-P0.95-LS2.8-BL","ME6211C33M5G-N","T",12.827,-14.351],"U20":["SP3232EN-L","C3213193","SOIC-16_L9.9-W3.9-P1.27-LS6.0-BL","SP3232EN-L","T",58.749,12.597],"U22":["ME6211C33M5G-N","C82942","SOT-23-5_L2.9-W1.6-P0.95-LS2.8-BL","ME6211C33M5G-N","T",18.669,13.843],"U26":["SIT3088EESA","C601074","SOP-8_L4.9-W3.9-P1.27-LS6.0-BL","SIT3088EESA","T",51.8,-5.21],"U27":["CH340X","C3035748","MSOP-10_L3.0-W3.0-P0.50-LS5.0-BL","CH340X","T",23.11,6.86],"U32":["74LVC1G08GW,125","C12512","SOT-353_L2.1-W1.3-P0.65-LS2.3-BR","74LVC1G08GW,125","T",56.5,4.19],"U33":["74LVC1G08GW,125","C12512","SOT-353_L2.1-W1.3-P0.65-LS2.3-BR","74LVC1G08GW,125","T",25.273,13.843],"U35":["CA-IS3721HS","C428884","SOIC-8_L4.9-W3.9-P1.27-LS6.0-BL","CA-IS3721HS","T",40.005,-14.351],"U37":["IB0505S-2W","C20608846","SIP_LZTEC_IB0505S-2W_P2.54","IB0505S-2W","T",41.91,17.272],"U38":["SL2.1A","C192893","SOP-16_L10.0-W3.9-P1.27-LS6.0-BL","SL2.1A","T",14.986,-2.032],"U39":["TPS22919DCKR","C2149796","SC-70-6_L2.2-W1.3-P0.65-LS2.1-BR","TPS22919DCKR","T",30.734,16.612],"U4":["TJA1051T/3/1J","C38695","SOIC-8_L4.9-W3.9-P1.27-LS6.0-BL","TJA1051T/3/1J","T",52.451,-16.891],"U5":["STM32G431CBT6","C529355","LQFP-48_L7.0-W7.0-P0.50-LS9.0-BL","STM32G431CBT6","T",23.114,-9.906],"U8":["CA-IS3731LN","C428886","SOIC-16_L9.9-W3.9-P1.27-LS6.0-BL","CA-IS3731LN","T",40.01,0.0]}</script>
+<script>
+const el=id=>document.getElementById(id), parts=JSON.parse(el('parts').textContent), refs=Object.keys(parts);
+const buttons={}, tips={
+ U37:'黄色 1 标在 ISO_IN 端，非元件中心。按实物丝印核对方向，5 脚悬空。',
+ R59:'此处是 2.2 kΩ，不能与旁边四颗 470 Ω（R55–R58）混装。',
+ C31:'U22 配套电容，装 4.7 µF（C19666）。',
+ C54:'U38 HUB_3V3 去耦，Rev D 升级为 4.7 µF（C19666）。',
+ C55:'U38 HUB_1V8 去耦，Rev D 升级为 4.7 µF（C19666）。',
+ D18:'5V TVS（SMF5.0A，C151296），阴极条纹（Pin 1 = 5V）朝左（靠左板边），阳极（Pin 2 = GND）朝右。',
+ D19:'3.3V TTL ESD 保护（ESDSLC5V0T2-TP，C668931，rot=0，紧靠 CN7.8/9），单脚（Pin 3=GND）朝左，双脚（1=TTL_RX, 2=TTL_TX）朝右。',
+ U26:'SIT3088EESA（C601074），1/8 UL 真故障安全 RS-485 收发器。',
+ U27:'CH340X（C3035748），MSOP-10，3.3V 供电，Pin 6 TNOW 硬件自动换向。',
+ U8:'CA-IS3731LN（C428886），SOIC-16 窄体，默认输出低电平，携带 UART_TX / UART_TNOW / ADUM_RX。',
+ D15:'高速 USB ESD（ESDSLC5V0T2-TP，C668931，rot=180），单脚（Pin 3=GND）朝右，双脚（1=DM, 2=DP）朝左（无桩线串联飞越）。',
+ D20:'防反灌二极管（1N4148WS，C909968，rot=0），阴极色环（Pin 1=R62_PU）朝左，阳极（Pin 2=3.3V）朝右。',
+ U32:'74LVC1G08GW,125（C12512，rot=180），SC-88A，5.5V 耐压与 Ioff 部分断电防倒灌。',
+ U33:'74LVC1G08GW,125（C12512，rot=180），SC-88A，5.5V 耐压与 Ioff 部分断电防倒灌（防 TTL_RX 反灌 3.3V）。',
+ C65:'U5 VDDA/VDD 近端去耦 10 nF（C57112，C0603），严禁与 100 nF / 1 µF 混装。',
+ C66:'U5 VDDA/VDD 近端去耦 1 µF（C15849，C0603），严禁与 10 nF / 100 nF 混装。',
+ C67:'U5 VDDA/VDD 近端去耦 100 nF（C14663，C0603）。',
+ C68:'U5 VDDA/VDD 近端去耦 1 µF（C15849，C0603），严禁与 10 nF / 100 nF 混装。',
+ C69:'U39 (TPS22919DCKR) VIN/GND 就近输入去耦 1 µF（C15849，C0603，5V 至 GND）。',
+ C46:'10 µF（C19702），Rev D 已移至 U39 软启后端 ISO_IN（满足 USB 5V ≤ 10 µF 规范）。',
+ C53:'10 µF（C19702），Rev D 已移至 U39 软启后端 ISO_IN。',
+ SW4:'5 位拨码 DSHP05TSGET（C54955，rot=90），ON 朝右（CN7 方向），自上而下：1=CAN 120Ω, 2=485 120Ω, 3=485A 470Ω 上拉, 4=485B 470Ω 下拉, 5=485 TX 发送使能。高阻只读抓包（如三星中央空调 F1/F2）时 2/3/4/5 全部拨 OFF。'
+};
+function button(ref,parent,cls){
+ const b=document.createElement('button');b.className=cls;b.title=ref+' · '+parts[ref][0];b.setAttribute('aria-label',b.title);
+ b.onclick=()=>select(ref);el(parent).append(b);return b
+}
+for(const ref of refs){buttons[ref]=button(ref,'list','');buttons[ref].textContent=ref}
+function showBottom(){
+ el('msg').textContent='';el('photo').src='fab/B.png';
+ el('top').classList.remove('active');el('bot').classList.add('active');
+ el('legend').textContent='背面直视（已镜像） · 0 颗贴片/插件元器件，仅走线与丝印';
+ el('dots').replaceChildren();el('pin').hidden=true;
+ const title=document.createElement('b');title.textContent='背面 Bottom · 0 颗元件（单面顶层 SMT）';
+ const info=document.createElement('small');info.textContent='背面无任何贴片或插件物料、无底面钢网（.GBP），仅保留过孔、地平面走线与接口丝印。';
+ el('detail').replaceChildren(title,document.createElement('br'),info);
+ el('note').textContent='提示：点击左侧任意位号或“正面”按钮返回顶面 103 颗实装元件。';
+}
+function select(ref){
+ const [v,sku,pkg,pn,side,x,y]=parts[ref],top=side==='T';
+ el('msg').textContent='';el('photo').src='fab/'+side+'.png';
+ el('top').classList.toggle('active',top);el('bot').classList.toggle('active',!top);
+ el('legend').textContent='正面直视 · 点击圆点查看物料';
+ el('dots').replaceChildren();el('pin').hidden=ref!=='U37';
+ for(const r of refs){
+  buttons[r].classList.toggle('active',r===ref);
+  const [,,,,s,a,b]=parts[r];if(s!==side)continue;
+  const mark=button(r,'dots',r===ref?'dot on':'dot');
+  mark.style.left=((top?1+a:81-a)/82*100)+'%';mark.style.top=((25.75-b)/51.5*100)+'%';
+ }
+ const list=el('list'),btn=buttons[ref],delta=btn.getBoundingClientRect().top-list.getBoundingClientRect().top;
+ if(delta<0||delta+btn.offsetHeight>list.clientHeight)list.scrollTop+=delta-list.clientHeight/2;
+ const title=document.createElement('b');title.textContent=ref+' · '+v+'　LCSC '+sku;
+ const info=document.createElement('small');info.textContent=pn+'　|　'+pkg+'　|　CPL (mm) '+x+', '+y;
+ el('detail').replaceChildren(title,document.createElement('br'),info);
+ el('note').textContent=tips[ref]||(/^R5[5-8]$/.test(ref)?'这里装 470 Ω；旁边 R59 为 2.2 kΩ（均已移至正面）。':'');
+}
+el('top').textContent+=' · '+refs.filter(r=>parts[r][4]==='T').length;
+el('top').onclick=()=>select('U37');
+el('bot').onclick=showBottom;
+el('find').onsubmit=e=>{e.preventDefault();const r=el('query').value.trim().toUpperCase();if(refs.includes(r))select(r);else el('msg').textContent=['X3','TP1','C51','C52'].includes(r)?r+' 不装':['U24','Q7','R35'].includes(r)?r+' 已在 Rev D 移除':'未找到该位号'};
+select('SW4');
+</script></html>

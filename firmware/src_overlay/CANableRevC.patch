@@ -24,3 +24,59 @@ index 19bbdac..99bc4c3 100644
  
      // MKS Makerbase + Walfront + DSD Tech + Jhoinrch before 2026 use default settings and there is no quartz.
      #define MAX_CAN_BAUDRATE    10 // Makerbase supports 10 Mbaud, Walfront and DS-Tech only 5 Mbaud.
+diff --git a/Firmware/system.c b/Firmware/system.c
+index bd32d4c..7c7abe6 100644
+--- a/Firmware/system.c
++++ b/Firmware/system.c
+@@ -96,7 +96,12 @@ bool system_init(void)
+     RCC_ClkInitStruct.ClockType      = RCC_CLOCKTYPE_SYSCLK | RCC_CLOCKTYPE_HCLK | RCC_CLOCKTYPE_PCLK1 | RCC_CLOCKTYPE_PCLK2;
+     RCC_ClkInitStruct.SYSCLKSource   = RCC_SYSCLKSOURCE_PLLCLK; // set SYSCLK = PLL R   = 160 MHz
+     RCC_ClkInitStruct.AHBCLKDivider  = RCC_SYSCLK_DIV1;         // set HCLK   = SYSCLK  = 160 MHz (AHB  = Advanced High-performance Bus) (max 170 MHz)
++#if defined(CANableRevC)
++    // ST RM0440: fdcan_tq_ck (160 MHz) must be <= fdcan_pclk (PCLK1). Scale 1 Boost allows 170 MHz.
++    RCC_ClkInitStruct.APB1CLKDivider = RCC_HCLK_DIV1;           // set PCLK1  = HCLK /1 = 160 MHz (APB1 = Advanced Peripheral Bus 1)     (max 170 MHz)
++#else
+     RCC_ClkInitStruct.APB1CLKDivider = RCC_HCLK_DIV2;           // set PCLK1  = HCLK /2 =  80 MHz (APB1 = Advanced Peripheral Bus 1)     (max 170 MHz)
++#endif
+     RCC_ClkInitStruct.APB2CLKDivider = RCC_HCLK_DIV2;           // set PCLK2  = HCLK /2 =  80 MHz (APB2 = Advanced Peripheral Bus 2)     (max 170 MHz)
+     latency = FLASH_LATENCY_8;                                  // 8 Wait states if HCLK at 160 MHz   
+ 
+@@ -163,7 +168,14 @@ bool system_init(void)
+     CRS_Init.Polarity    = RCC_CRS_SYNC_POLARITY_RISING;
+     CRS_Init.ReloadValue = __HAL_RCC_CRS_RELOADVALUE_CALCULATE(48000000, 1000); // 48000 clock cycles in 1 ms
+     CRS_Init.ErrorLimitValue       = 34;  // tolerance window for frequency error
++#if defined(CANableRevC)
++    // Enable CRS peripheral clock before writing CRS registers (HAL_RCCEx_CRSConfig does not enable CRSEN).
++    // Note: bundled G4 HAL assert checks <= 0x3FU though default is 0x40 (64); USE_FULL_ASSERT is disabled here.
++    __HAL_RCC_CRS_CLK_ENABLE();
++    CRS_Init.HSI48CalibrationValue = RCC_CRS_HSI48CALIBRATION_DEFAULT; // 64 (0x40) midpoint per RM0440
++#else
+     CRS_Init.HSI48CalibrationValue = 32;  // initial trim value for the HSI48 oscillator
++#endif
+ 
+     HAL_RCCEx_CRSConfig(&CRS_Init);
+ 
+@@ -188,8 +200,10 @@ bool system_init(void)
+     if (!system_init_timestamp())
+         return false;
+ 
++#if !defined(CANableRevC)
+     // ignore errors
+     system_set_option_bytes(OPT_BOR_Level4);
++#endif
+     return true;
+ }
+ 
+@@ -205,9 +219,9 @@ bool system_init_timestamp()
+ 
+     // Timer 2 uses PCLK1
+     // STM32G431:
+-    //     PCLK1 = 160 MHz / (APB1CLKDivider == 2) = 80 MHz
+-    //     But there is a special rule that this timer runs at 2 x PCLK1 if APB1CLKDivider == 2
+-    //     Timer Clock = PCLK1 x 2 = 160 MHz = SystemCoreClock
++    //     PCLK1 = 160 MHz / (APB1CLKDivider == 2) = 80 MHz (2x timer mult -> 160 MHz)
++    //     CANableRevC: PCLK1 = 160 MHz / (APB1CLKDivider == 1) = 160 MHz (1x timer mult -> 160 MHz)
++    //     Timer Clock = 160 MHz = SystemCoreClock in both cases
+     // STM32G0B1: 
+     //     PCLK1 = 60 MHz / (APB1CLKDivider == 1) = 60 MHz
+     //     Timer Clock = PCLK1 x 1 = 60 MHz = SystemCoreClock

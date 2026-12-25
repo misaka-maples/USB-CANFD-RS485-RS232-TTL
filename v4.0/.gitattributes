@@ -1,0 +1,12 @@
+# Preserve native CAD records and BOM/placement CRLF; IPC-D-356A is fixed-width.
+eda/** -text whitespace=cr-at-eol
+fab/** -text whitespace=cr-at-eol
+validation/** -text whitespace=cr-at-eol
+validation/*.356a -diff
+*.md text eol=lf
+*.py text eol=lf
+*.txt text eol=lf
+enclosure/*.step -text -diff
+enclosure/*.stl -text -diff
+enclosure/*.png -text -diff
+*.html text eol=lf

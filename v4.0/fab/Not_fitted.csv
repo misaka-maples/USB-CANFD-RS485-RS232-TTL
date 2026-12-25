@@ -1,0 +1,4 @@
+Comment,Designator,Footprint,LCSC Part #,Quantity,Manufacturer Part
+={Value},"C51,C52",C0402,C1555,2,0402CG220J500NT
+SWD,TP1,POGO_5x1_P2.54_D1.0,,1,
+={Value},X3,OSC-SMD_4P-L3.2-W2.5-BL,,1,X322512MSB4SI

@@ -1,16 +1,30 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-VARIANT="${1:-candlelight}"
 TOOLS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(cd "${TOOLS_DIR}/.." && pwd)"
 DIST_DIR="${REPO_DIR}/dist"
 RULES_SRC="${TOOLS_DIR}/99-canable-revc.rules"
 RULES_DST="/etc/udev/rules.d/99-canable-revc.rules"
 
-usage() {
-    echo "Usage: sudo bash $0 [candlelight|slcan]"
-}
+VARIANT="candlelight"
+SETUP_SYSTEM=0
+for arg in "$@"; do
+    case "${arg}" in
+        candlelight|slcan) VARIANT="${arg}" ;;
+        --setup-system)    SETUP_SYSTEM=1 ;;
+        -h|--help)
+            echo "Usage: sudo bash $0 [candlelight|slcan] [--setup-system]"
+            echo "  --setup-system  Optional: remove brltty (if installed) and install udev rules."
+            exit 0
+            ;;
+        *)
+            echo "[ERROR] Invalid argument: ${arg}" >&2
+            echo "Usage: sudo bash $0 [candlelight|slcan] [--setup-system]" >&2
+            exit 1
+            ;;
+    esac
+done
 
 case "${VARIANT}" in
     candlelight)
@@ -18,15 +32,6 @@ case "${VARIANT}" in
         ;;
     slcan)
         BIN_NAME="canable_v3_revc_slcan_hsi.bin"
-        ;;
-    -h|--help)
-        usage
-        exit 0
-        ;;
-    *)
-        echo "[ERROR] Invalid firmware variant: ${VARIANT}" >&2
-        usage >&2
-        exit 1
         ;;
 esac
 
@@ -38,7 +43,7 @@ if [[ "${EUID}" -ne 0 ]]; then
     exit 1
 fi
 
-echo "=== CANable v3.0.0 / Rev C Flasher (${VARIANT}) ==="
+echo "=== CANable v3.0.0/v4.0.0 Rev C/D Flasher (${VARIANT}) ==="
 
 # 1. Ensure dfu-util is installed
 if ! command -v dfu-util >/dev/null 2>&1; then
@@ -52,23 +57,32 @@ else
     echo "[1/6] dfu-util is already installed: $(command -v dfu-util)"
 fi
 
-# 2. Remove brltty if installed (it claims CH340C /dev/ttyUSB0)
+# 2. Optional host setup: brltty removal
 if dpkg-query -W -f='${Status}' brltty 2>/dev/null | grep -q "install ok installed"; then
-    echo "[2/6] brltty detected; removing to release CH340C (/dev/ttyUSB0)..."
-    apt-get remove -y brltty
+    if [[ "${SETUP_SYSTEM}" -eq 1 ]]; then
+        echo "[2/6] brltty detected; removing (--setup-system) to release CH340 (/dev/ttyUSB0)..."
+        apt-get remove -y brltty
+    else
+        echo "[2/6] [NOTE] brltty is installed and may hijack CH340 (/dev/ttyUSB0)."
+        echo "      Pass '--setup-system' to remove it automatically, or run: sudo apt-get remove -y brltty"
+    fi
 else
     echo "[2/6] brltty is not installed."
 fi
 
-# 3. Install udev rules
-if [[ ! -f "${RULES_SRC}" ]]; then
-    echo "[ERROR] udev rules file not found: ${RULES_SRC}" >&2
-    exit 1
+# 3. Optional host setup: udev rules
+if [[ "${SETUP_SYSTEM}" -eq 1 ]]; then
+    if [[ ! -f "${RULES_SRC}" ]]; then
+        echo "[ERROR] udev rules file not found: ${RULES_SRC}" >&2
+        exit 1
+    fi
+    echo "[3/6] Installing udev rules to ${RULES_DST} (--setup-system)..."
+    install -m 0644 "${RULES_SRC}" "${RULES_DST}"
+    udevadm control --reload-rules
+    udevadm trigger
+else
+    echo "[3/6] Skipping udev rule install (pass '--setup-system' to install ${RULES_DST})."
 fi
-echo "[3/6] Installing udev rules to ${RULES_DST}..."
-install -m 0644 "${RULES_SRC}" "${RULES_DST}"
-udevadm control --reload-rules
-udevadm trigger
 
 # 4. Verify firmware binary SHA-256 against dist/SHA256SUMS.txt
 BIN_FILE="${DIST_DIR}/${BIN_NAME}"
@@ -103,9 +117,17 @@ echo "[5/6] Checking for STM32 ROM DFU device (0483:df11, @Internal Flash)..."
 PROMPTED=0
 while true; do
     DFU_LIST="$(dfu-util -l 2>/dev/null || true)"
-    if grep -q "0483:df11" <<< "${DFU_LIST}" && grep -q "@Internal Flash" <<< "${DFU_LIST}"; then
-        echo "Detected STM32 DFU target:"
-        grep -E "0483:df11|@Internal Flash" <<< "${DFU_LIST}" || true
+    DFU_FLASH_LINES="$(grep "0483:df11" <<< "${DFU_LIST}" | grep "@Internal Flash" || true)"
+    if [[ -n "${DFU_FLASH_LINES}" ]]; then
+        DFU_COUNT="$(grep -c "0483:df11" <<< "${DFU_FLASH_LINES}")"
+        if [[ "${DFU_COUNT}" -gt 1 ]]; then
+            echo "[ERROR] Multiple (${DFU_COUNT}) STM32 DFU devices (0483:df11 @Internal Flash) detected:" >&2
+            echo "${DFU_FLASH_LINES}" >&2
+            echo "Disconnect extra DFU devices so only one target board is connected, then re-run." >&2
+            exit 1
+        fi
+        echo "Detected single STM32 DFU target:"
+        echo "${DFU_FLASH_LINES}"
         break
     fi
     if [[ "${PROMPTED}" -eq 0 ]]; then
@@ -139,22 +161,28 @@ if [[ "${VARIANT}" == "candlelight" ]]; then
     python3 -B "${TOOLS_DIR}/disable_boot0.py"
 else
     echo ""
-    echo "[NOTE] Flashed slcan firmware. slcan does not expose the Candlelight Option Bytes USB command."
-    echo "  - To re-enter DFU later from slcan, send '*DFU' over serial (115200 8N1)."
-    echo "  - To permanently disable hardware BOOT0 (nSWBOOT0=0, nBOOT0=1), flash candlelight first"
-    echo "    (sudo bash $0 candlelight) so disable_boot0.py runs, then re-flash slcan."
+    echo "[NOTE] Flashed slcan firmware. Entering DFU via '*DFU' or enter_dfu.py re-enables BOOT0,"
+    echo "       so flashing candlelight first and then switching does NOT keep BOOT0 disabled!"
+    echo "  - Disable BOOT0 directly in slcan: send '*Boot0:Off\\r' at 115200 8N1 on /dev/ttyACM*,"
+    echo "    then send '*Boot0:?\\r' and verify it returns '+0\\r'."
+    echo "  - On first article, power-cycle completely and confirm nSWBOOT0=0, nBOOT0=1 via SWD."
+    echo "  - To re-enter DFU later from slcan, send '*DFU\\r' over serial (115200 8N1)."
 fi
 
 echo ""
 echo "========================================================================"
-echo "Flashing complete!"
-echo "IMPORTANT: Please UNPLUG the Type-C cable, wait 2 seconds, and PLUG IT BACK IN."
 if [[ "${VARIANT}" == "candlelight" ]]; then
-    echo "Next step — run board self-test:"
-    echo "  sudo python3 -B ${TOOLS_DIR}/self_test.py --all"
+    echo "Flashing complete & BOOT0 disabled (verified via disable_boot0.py)!"
+    echo "IMPORTANT: Please UNPLUG the Type-C cable, wait 2 seconds, and PLUG IT BACK IN."
+    echo "Next step — read-only USB check (or off-bus dual-node CAN-FD test):"
+    echo "  python3 -B ${TOOLS_DIR}/self_test.py --usb"
 else
-    echo "Next step — check slcan virtual serial port (/dev/ttyACM*) and CH340C (/dev/ttyUSB*):"
-    echo "  ls -l /dev/ttyACM* /dev/ttyUSB*"
-    echo "  python3 -B ${TOOLS_DIR}/self_test.py --uart /dev/ttyUSB0"
+    echo "Flashing complete (BOOT0 NOT YET DISABLED/VERIFIED for slcan)!"
+    echo "IMPORTANT:"
+    echo "  1. UNPLUG the Type-C cable, wait 2 seconds, and PLUG IT BACK IN."
+    echo "  2. Send '*Boot0:Off\\r' at 115200 8N1 on /dev/ttyACM*, then '*Boot0:?\\r' (expect '+0\\r')."
+    echo "     Note: '+0' only confirms nSWBOOT0=0; on first article, power-cycle and confirm"
+    echo "     nSWBOOT0=0, nBOOT0=1 (and other option bytes) via SWD."
+    echo "  3. After disabling BOOT0, sending '*DFU\\r' may require unplug/replug to enumerate DFU."
 fi
 echo "========================================================================"

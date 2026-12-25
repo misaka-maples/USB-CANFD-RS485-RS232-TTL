@@ -1,0 +1,92 @@
+[
+  {
+    "type": "warn",
+    "rule": "ONENETNAME",
+    "net": "A5V、A5V、A5V",
+    "primitives": [
+      {
+        "primitiveId": "b663bc704fdfe5b2",
+        "sheet": "60cbb45a656a4726a4cca73047d56423",
+        "name": "$1N17124"
+      }
+    ]
+  },
+  {
+    "type": "warn",
+    "rule": "OBJECTOUTSIDESHEET",
+    "primitives": [
+      {
+        "primitiveId": "1d0838f9d0df05dc",
+        "sheet": "60cbb45a656a4726a4cca73047d56423",
+        "name": "TTL_RX"
+      }
+    ]
+  },
+  {
+    "type": "warn",
+    "rule": "OBJECTOUTSIDESHEET",
+    "primitives": [
+      {
+        "primitiveId": "b36fbfac0ab3b474",
+        "sheet": "60cbb45a656a4726a4cca73047d56423",
+        "name": "TTL_TX"
+      }
+    ]
+  },
+  {
+    "type": "warn",
+    "rule": "ATTRMATCHCODE",
+    "primitives": [
+      {
+        "primitiveId": "e882",
+        "sheet": "60cbb45a656a4726a4cca73047d56423",
+        "name": "U17($1I852)"
+      },
+      {
+        "primitiveId": "e1143",
+        "sheet": "60cbb45a656a4726a4cca73047d56423",
+        "name": "U22($1I1109)"
+      },
+      {
+        "primitiveId": "e1689",
+        "sheet": "60cbb45a656a4726a4cca73047d56423",
+        "name": "Q5($1I1652)"
+      },
+      {
+        "primitiveId": "e1806",
+        "sheet": "60cbb45a656a4726a4cca73047d56423",
+        "name": "Q6($1I1769)"
+      },
+      {
+        "primitiveId": "e3466",
+        "sheet": "60cbb45a656a4726a4cca73047d56423",
+        "name": "LED8($1I3400)"
+      },
+      {
+        "primitiveId": "e3507",
+        "sheet": "60cbb45a656a4726a4cca73047d56423",
+        "name": "LED9($1I3441)"
+      },
+      {
+        "primitiveId": "e3548",
+        "sheet": "60cbb45a656a4726a4cca73047d56423",
+        "name": "LED10($1I3482)"
+      },
+      {
+        "primitiveId": "e3589",
+        "sheet": "60cbb45a656a4726a4cca73047d56423",
+        "name": "LED11($1I3523)"
+      },
+      {
+        "primitiveId": "e4129",
+        "sheet": "60cbb45a656a4726a4cca73047d56423",
+        "name": "U37($1I4063)"
+      },
+      {
+        "primitiveId": "e6423",
+        "sheet": "60cbb45a656a4726a4cca73047d56423",
+        "name": "J1($1I6357)"
+      }
+    ]
+  }
+]

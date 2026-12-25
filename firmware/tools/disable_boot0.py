@@ -139,9 +139,16 @@ def main() -> int:
         )
         return 1
 
-    # Prefer channel 0 (interface 0) when multiple interfaces are present.
-    devices.sort()
-    target_dev = next((d for d in devices if d.ms32_Interface == 0), devices[0])
+    # Refuse to guess when multiple Candlelight boards are attached.
+    ch0_devices = [d for d in devices if d.ms32_Interface == 0]
+    if len(ch0_devices) > 1:
+        print(
+            f"[ERROR] Detected {len(ch0_devices)} Candlelight boards (interface 0). "
+            "Disconnect extra boards so only one target is connected before modifying BOOT0.",
+            file=sys.stderr,
+        )
+        return 1
+    target_dev = ch0_devices[0] if ch0_devices else devices[0]
 
     try:
         candle.Open(target_dev)

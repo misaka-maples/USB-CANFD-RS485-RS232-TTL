@@ -139,6 +139,13 @@ def main() -> int:
         )
         return 1
 
+    if len(dfu_devices) > 1:
+        print(
+            f"[ERROR] Detected {len(dfu_devices)} Candlelight DFU interfaces. "
+            "Disconnect extra boards so only one target is connected before entering DFU.",
+            file=sys.stderr,
+        )
+        return 1
     target_dev = dfu_devices[0]
     try:
         candle.Open(target_dev)

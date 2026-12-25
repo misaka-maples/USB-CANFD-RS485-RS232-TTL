@@ -4,6 +4,24 @@
 
 ---
 
+## [v4.0.0] - 2026-12-25
+
+### 新增（Added）
+- **新一代单面顶层全功能硬件基线 [`v4.0/`](v4.0/README.md)（PCB 丝印 `REV D`）**：
+  - **RS-485 高阻升级**：`U26` 更换为 **`SIT3088EESA`（`C601074`）**（`1/8 UL` `96 kΩ` 高阻输入、真故障安全、±15 kV ESD）；
+  - **3.3 V 原生 `TNOW` 自动换向**：`U27` 更换为 **`CH340X`（`C3035748`，MSOP-10）**，直连 `3.3 V`，Pin 6 原生 `TNOW` 经 3 通道默认低输出 **`CA-IS3731LN`（`C428886`，SOIC-16 窄体）** 隔离驱动 `DE/RE#`，取消 `U24 (TXS0102DCUR)`、`Q7 (S8550)`、`R35 (10 kΩ)`；
+  - **5 位拨码 `SW4`（`DSHP05TSGET`，`C54955`，ON 朝右/`CN7`）**：独立开关 CAN `120 Ω`、RS-485 `120 Ω`、485A `470 Ω` 上拉、485B `470 Ω` 下拉及第 5 位 `RS-485 TX` 硬件发送使能（`OFF` 锁定纯接收），支持三星中央空调等已有偏置总线的高阻无扰动被动抓包；
+  - **100% 单面顶层 SMT**：全部 **103 件实装（101 SMT + 2 TH）+ 4 件 DNP** 布局于顶面（`Bottom = 0`，`Gerber.zip` 仅 10 层、无 `.GBP` 钢网，`363` 个顶面锡膏开窗，`143` 个钻孔过孔 / `538` 探针）；
+  - **闭环 `INSPECTION_v3.0.md`、`RevD-v4.0-review.pdf` 与 2026-12-25 复审全部项**：
+    - 固件修复 `FDCAN` `APB1CLKDivider = RCC_HCLK_DIV1`（`PCLK1 = 160 MHz`）、补齐 `__HAL_RCC_CRS_CLK_ENABLE()` 与 `RCC_CRS_HSI48CALIBRATION_DEFAULT (64)`、禁用 `CANableRevC` 启动主动写 `OPT_BOR_Level4`，重编 `firmware/dist/*.{bin,hex}`（`06e67afa...` / `ff0673ae...`）；
+    - USB 2.0 高速串联飞越 + 底层 `5V` 东移绕线，使 `USB_HOST_DM/DP` 中心线下方 `L2 GND` 连续参考面覆盖率达 **`100.00%`**（`0.000 mm` 断口）；
+    - `C46/C53 (10 µF)` 后移至 `U39` 后端 `ISO_IN`（`24.70 µF`），并在 `U39.1/2` 旁新增 **`C69 (1 µF, C15849)`**（`5V = 5.90 µF ≤ 10 µF`），同时清理 `Y = 17.800 mm` `L2 5V` 重叠共线段；
+    - **全板 6 处退耦电容地回流环路专项压缩**（`0.03 mm` 成品 Gerber 实测）：`U17.2↔C61.2` `41.78 → 3.03 mm`（同层 L1，`C61` 移至 `U17` 旁）、`U27.3↔C34.2` `24.23 → 5.08 mm`（同层 L1，`C34` 翻转）、`U38.12↔C54.2/C47.2/C55.2` `35.48–37.51 → 9.22–11.60 mm`、`U26.5↔C64.2/C35.2` `38.40–40.10 → 12.83–12.86 mm`、`U20.15↔C41.2` `21.61 → 13.80 mm`、`U5.47↔C49.2/C50.2` `35.02 → 12.65–15.60 mm`、`U39.2↔C69.2` `15.30 → 11.35 mm`；
+    - `U32/U33` 升级为 `74LVC1G08GW,125 (C12512)` 并增设 `D20 (1N4148WS, C909968)` 防反灌；`D19` 移至距 `CN7.8/9` `3.69 mm`；新增 `U5` `C65–C68`；`R55–R59` 分散散热（间距 `≥ 2.60 mm`、距 `U37` `5.92 mm`）；
+  - **工具链与配套外壳加固**：`self_test.py` 修正 `Slcan` USB ID 为 `16d0:117e` 并新增 sysfs 同板 `SL2.1A` Hub 拓扑核验、默认静默模式零 `ip` 调用、`MSG_DONTROUTE` 过滤、`allow_abbrev=False`；`99-canable-revc.rules` 补充 `16d0:117e`；`flash_revc.sh` 改为 `--setup-system` 显式可选并增加多台 `0483:df11` DFU 防误刷拒绝保护；完成 `v4.0/enclosure/`（`51` 实体零干涉）、[`docs/INSPECTION_v4.0.md`](docs/INSPECTION_v4.0.md)、[`docs/USAGE_GUIDE.md`](docs/USAGE_GUIDE.md) `Rev D` 5 位 `SW4` 反向警示、`v4.0/verify.py` / `SHA256SUMS.txt`（43 文件）及 `soldering_map/index.html` **`revD`** 交互支持（`v3.0/`、`v2.0/`、`v1.0/` 零改动）。
+
+---
+
 ## [v3.4.1] - 2026-12-23
 
 ### 修复（Fixed）

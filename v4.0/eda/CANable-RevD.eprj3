@@ -1,0 +1,79 @@
+{
+  "name": "CANable-RevD",
+  "owner_uuid": "0819f05c4eef4c71ace90d822a990e87",
+  "creator_uuid": "0819f05c4eef4c71ace90d822a990e87",
+  "created_at": "2026-12-07 18:34:03",
+  "updated_at": "2026-12-07 18:34:03",
+  "modifier_uuid": "0819f05c4eef4c71ace90d822a990e87",
+  "content": "",
+  "archive": false,
+  "cbb_project": 0,
+  "thumb": "",
+  "ticket": 1,
+  "g_ticket": 1,
+  "boards": [],
+  "block_symbol_attrs_groups": {},
+  "default_sheet": "",
+  "branch_uuid": "",
+  "pcb_count": 0,
+  "format": "folder",
+  "config": {
+    "defaultSheet": "",
+    "settings": {}
+  },
+  "profile": {
+    "boards": {
+      "0145c0c52363f8c2": {
+        "uuid": "0145c0c52363f8c2",
+        "title": "Board1",
+        "zIndex": 1
+      }
+    },
+    "schematics": {
+      "48e23954b7cd4c9b93d35540f470215b": {
+        "uuid": "48e23954b7cd4c9b93d35540f470215b",
+        "name": "Schematic1",
+        "board": "0145c0c52363f8c2",
+        "version": "1798160552244",
+        "updateTime": 1798160552244
+      }
+    },
+    "sheets": {
+      "60cbb45a656a4726a4cca73047d56423": {
+        "uuid": "60cbb45a656a4726a4cca73047d56423",
+        "title": "P1",
+        "schematic_uuid": "48e23954b7cd4c9b93d35540f470215b",
+        "zIndex": 1,
+        "source": "",
+        "version": "1798160552244",
+        "updateTime": 1798160552244
+      }
+    },
+    "pcbs": {
+      "74e913564bfe4c6abe3190e969dafae3": {
+        "uuid": "74e913564bfe4c6abe3190e969dafae3",
+        "title": "PCB1",
+        "board": "0145c0c52363f8c2",
+        "parent_uuid": "",
+        "source": "",
+        "version": "1798165594483",
+        "updateTime": 1798165594483
+      },
+      "fbb19ee9144b4a40b18b159a4221f8ec": {
+        "uuid": "fbb19ee9144b4a40b18b159a4221f8ec",
+        "title": "外壳挡板",
+        "board": "",
+        "parent_uuid": "",
+        "version": "1796639643506",
+        "updateTime": 1796639643506
+      }
+    },
+    "panels": {},
+    "blockSymbols": {},
+    "owner": {
+      "uuid": "0819f05c4eef4c71ace90d822a990e87"
+    },
+    "simSchematics": {},
+    "simulations": {}
+  }
+}
